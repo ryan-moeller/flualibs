@@ -1,0 +1,219 @@
+.\"
+.\" Copyright (c) 2023-2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd November 23, 2026
+.Dt SYS.USER 3lua
+.Os
+.Sh NAME
+.Nm sys.user
+.Nd Lua bindings for the
+.Pa sys/user.h
+kernel information structures
+.Sh SYNOPSIS
+.Bd -literal
+user = require('sys.user')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv user.KF_TYPE_NONE
+.It Dv user.KF_TYPE_VNODE
+.It Dv user.KF_TYPE_SOCKET
+.It Dv user.KF_TYPE_PIPE
+.It Dv user.KF_TYPE_FIFO
+.It Dv user.KF_TYPE_KQUEUE
+.It Dv user.KF_TYPE_MQUEUE
+.It Dv user.KF_TYPE_SHM
+.It Dv user.KF_TYPE_SEM
+.It Dv user.KF_TYPE_PTS
+.It Dv user.KF_TYPE_PROCDESC
+.It Dv user.KF_TYPE_DEV
+.It Dv user.KF_TYPE_EVENTFD
+.It Dv user.KF_TYPE_TIMERFD
+.It Dv user.KF_TYPE_INOTIFY
+.It Dv user.KF_TYPE_JAILDESC
+.It Dv user.KF_TYPE_NTSYNC
+.It Dv user.KF_TYPE_UNKNOWN
+.It Dv user.KF_NTSYNC_TYPE_DEV
+.It Dv user.KF_NTSYNC_TYPE_SEM
+.It Dv user.KF_NTSYNC_TYPE_MUTEX
+.It Dv user.KF_NTSYNC_TYPE_EVENT
+.It Dv user.KF_VTYPE_VNON
+.It Dv user.KF_VTYPE_VREG
+.It Dv user.KF_VTYPE_VDIR
+.It Dv user.KF_VTYPE_VBLK
+.It Dv user.KF_VTYPE_VCHR
+.It Dv user.KF_VTYPE_VLNK
+.It Dv user.KF_VTYPE_VSOCK
+.It Dv user.KF_VTYPE_VFIFO
+.It Dv user.KF_VTYPE_VBAD
+.It Dv user.KF_VTYPE_UNKNOWN
+.It Dv user.KF_FD_TYPE_CWD
+.It Dv user.KF_FD_TYPE_ROOT
+.It Dv user.KF_FD_TYPE_JAIL
+.It Dv user.KF_FD_TYPE_TRACE
+.It Dv user.KF_FD_TYPE_TEXT
+.It Dv user.KF_FD_TYPE_CTTY
+.It Dv user.KF_FLAG_READ
+.It Dv user.KF_FLAG_WRITE
+.It Dv user.KF_FLAG_APPEND
+.It Dv user.KF_FLAG_ASYNC
+.It Dv user.KF_FLAG_FSYNC
+.It Dv user.KF_FLAG_NONBLOCK
+.It Dv user.KF_FLAG_DIRECT
+.It Dv user.KF_FLAG_HASLOCK
+.It Dv user.KF_FLAG_SHLOCK
+.It Dv user.KF_FLAG_EXLOCK
+.It Dv user.KF_FLAG_NOFOLLOW
+.It Dv user.KF_FLAG_CREAT
+.It Dv user.KF_FLAG_TRUNC
+.It Dv user.KF_FLAG_EXCL
+.It Dv user.KF_FLAG_EXEC
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the
+.Vt userdata
+types that represent the kernel information structures defined in
+.Pa sys/user.h .
+The module has no functions of its own.
+Other modules return objects of these types and load this module to register
+them.
+.Pp
+Objects are read-only and their fields are accessed by name.
+Structure field names have their prefix removed.
+Arrays and embedded structures are marshalled as tables, strings are marshalled
+as strings, pointers and other integers are marshalled as integers.
+Unsigned 64-bit values are marshalled as the integer with the same bit
+pattern, so values with the high bit set, such as kernel pointers, appear
+negative.
+Access to padding and spare fields is not provided.
+Names that do not match a field, or that match a field that is not valid for
+the object, are
+.Dv nil .
+.Pp
+The constants provided depend on the
+.Fx
+version that the module was built on.
+.Bl -tag -width XXXX
+.It Vt struct kinfo_proc *
+A process or thread, as returned by
+.Xr kvm_getprocs 3 .
+See
+.Xr kvm 3lua .
+The fields are those of the structure with the
+.Va ki_
+prefix removed.
+.It Vt struct kinfo_proc[]
+An array of
+.Vt struct kinfo_proc
+objects.
+The length operator gives the number of elements and indexing from 1 gives a
+reference to an element that keeps the array alive.
+Indexing out of range gives
+.Dv nil .
+.It Vt struct kinfo_file *
+An open file or other file descriptor type, as returned by the
+.Dv F_KINFO
+command of
+.Xr fcntl 2 .
+See
+.Xr fcntl 3lua .
+.Pp
+The fields are
+.Va structsize ,
+.Va type ,
+.Va fd ,
+.Va ref_count ,
+.Va flags ,
+.Va offset ,
+.Va status
+and
+.Va path .
+The capability rights are not provided.
+.Pp
+The remaining fields are the members of the union at the end of the
+structure.
+Only the member matching
+.Va type
+is provided:
+.Bl -column -offset indent ".Dv KF_TYPE_PROCDESC" "XXXXXXXX" "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+.It Sy Type Ta Sy Field Ta Sy Members
+.It Dv KF_TYPE_VNODE , Dv KF_TYPE_FIFO , Dv KF_TYPE_DEV , Dv KF_TYPE_SHM Ta
+.Va file Ta
+.Va type , nlink , fsid , rdev , fileid , size , mode
+.It Dv KF_TYPE_SOCKET Ta
+.Va sock Ta
+.Va sendq , domain , type , protocol , local , peer , pcb , unpconn ,
+.Va snd_sb_state , rcv_sb_state , recvq
+.It Dv KF_TYPE_PIPE Ta
+.Va pipe Ta
+.Va addr , peer , buffer_cnt , buffer_in , buffer_out , buffer_size
+.It Dv KF_TYPE_SEM Ta
+.Va sem Ta
+.Va value , mode
+.It Dv KF_TYPE_PTS Ta
+.Va pts Ta
+.Va dev
+.It Dv KF_TYPE_PROCDESC Ta
+.Va proc Ta
+.Va pid
+.It Dv KF_TYPE_KQUEUE Ta
+.Va kqueue Ta
+.Va addr , count , state
+.It Dv KF_TYPE_EVENTFD Ta
+.Va eventfd Ta
+.Va value , flags , addr
+.It Dv KF_TYPE_TIMERFD Ta
+.Va timerfd Ta
+.Va clockid , flags , addr
+.It Dv KF_TYPE_INOTIFY Ta
+.Va inotify Ta
+.Va npending , nbpending
+.It Dv KF_TYPE_JAILDESC Ta
+.Va jail Ta
+.Va jid
+.It Dv KF_TYPE_NTSYNC Ta
+.Va ntsync Ta
+.Va type , dev
+and the members for the synchronization object type
+.El
+.Pp
+The socket addresses
+.Va local
+and
+.Va peer
+are tables of the form
+.Bd -literal -compact
+{
+	family = <integer>,
+	data = <string>,
+}
+.Ed
+as described in
+.Xr sys.socket 3lua ,
+or
+.Dv nil
+if the address is not set.
+.El
+.Sh EXAMPLES
+Print the description of an open file:
+.Bd -literal -offset indent
+local fcntl = require('fcntl')
+local user = require('sys.user')
+
+local kif = assert(fcntl.fcntl(0, fcntl.F_KINFO))
+if kif.type == user.KF_TYPE_VNODE then
+	print(kif.path, kif.file.size)
+end
+.Ed
+.Sh SEE ALSO
+.Xr fcntl 2 ,
+.Xr kvm_getprocs 3 ,
+.Xr fcntl 3lua ,
+.Xr kvm 3lua ,
+.Xr sys.socket 3lua
+.Sh AUTHORS
+.An Ryan Moeller

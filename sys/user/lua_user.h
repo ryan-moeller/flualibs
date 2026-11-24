@@ -13,9 +13,24 @@
 #include <lauxlib.h>
 
 #include "array.h"
+#include "utils.h"
 
+#define KINFO_FILE_METATABLE "struct kinfo_file *"
 #define KINFO_PROC_METATABLE "struct kinfo_proc *"
 #define KINFO_PROCS_METATABLE "struct kinfo_proc[]"
+
+/* An object that owns its storage; the cookie points into the userdata. */
+static inline struct kinfo_file *
+newkinfofile(lua_State *L)
+{
+	struct kinfo_file *kif;
+
+	kif = lua_newuserdatauv(L, sizeof(*kif), 1);
+	memset(kif, 0, sizeof(*kif));
+	setcookie(L, -1, kif);
+	luaL_setmetatable(L, KINFO_FILE_METATABLE);
+	return (kif);
+}
 
 static inline void
 pushkinfoprocs(lua_State *L, const struct kinfo_proc *procs, int count)

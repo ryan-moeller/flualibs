@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Ryan Moeller
+ * Copyright (c) 2025-2026 Ryan Moeller
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -11,6 +11,7 @@
 #include <lua.h>
 #include <lauxlib.h>
 
+#include "sys/user/lua_user.h"
 #include "utils.h"
 
 int luaopen_fcntl(lua_State *);
@@ -144,8 +145,19 @@ l_fcntl(lua_State *L)
 		}
 		lua_pushboolean(L, result);
 		return (1);
-	case F_KINFO:
-		return (luaL_error(L, "TODO: sys.user"));
+	case F_KINFO: {
+		struct kinfo_file *kif;
+
+		kif = newkinfofile(L);
+		kif->kf_structsize = sizeof(*kif);
+		if (fcntl(fd, cmd, kif) == -1) {
+			int error = errno;
+
+			lua_pop(L, 1);
+			return (fail(L, error));
+		}
+		return (1);
+	}
 	default: {
 		int arg;
 
@@ -304,6 +316,10 @@ static const struct luaL_Reg l_fcntl_funcs[] = {
 int
 luaopen_fcntl(lua_State *L)
 {
+	lua_getglobal(L, "require");
+	lua_pushliteral(L, "sys.user");
+	lua_call(L, 1, 0);
+
 	luaL_newlib(L, l_fcntl_funcs);
 #define DEFINE(ident) ({ \
 	lua_pushinteger(L, ident); \

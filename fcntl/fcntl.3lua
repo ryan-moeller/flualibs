@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd December 26, 2025
+.Dd November 23, 2026
 .Dt FCNTL 3lua
 .Os
 .Sh NAME
@@ -124,6 +124,15 @@ and
 type vary depending on
 .Fa cmd .
 .\" TODO: elaborate on the type signatures
+.Pp
+The
+.Dv F_KINFO
+command takes no
+.Fa arg
+and returns a
+.Vt struct kinfo_file *
+object, see
+.Xr sys.user 3lua .
 .It Dv ok, errmsg, errcode = fcntl.flock(fd | file , operation )
 Wraps
 .Xr flock 2 .
@@ -161,6 +170,7 @@ assert(fcntl.posix_fallocate(f, offset, len))
 .Ed
 .Sh SEE ALSO
 .Xr stdio 3lua ,
+.Xr sys.user 3lua ,
 .Xr unistd 3lua
 .Sh AUTHORS
 .An Ryan Moeller
