@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd January 3, 2026
+.Dd November 29, 2026
 .Dt BSDDIALOG 3lua
 .Os
 .Sh NAME
