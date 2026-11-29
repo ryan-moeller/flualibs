@@ -631,13 +631,13 @@ pushgroups(lua_State *L, struct bsddialog_menugroup *groups,
 {
 	lua_createtable(L, ngroups, 0);
 	for (unsigned int i = 0; i < ngroups; i++) {
-		unsigned int nitems = groups[i].nitems;
 		struct bsddialog_menuitem *items = groups[i].items;
+		unsigned int nitems = groups[i].nitems;
 
 		switch (groups[i].type) {
 		case BSDDIALOG_RADIOLIST:
 			pushselected(L, items, nitems);
-			break;;
+			break;
 		case BSDDIALOG_CHECKLIST:
 			pushchecked(L, items, nitems);
 			break;
