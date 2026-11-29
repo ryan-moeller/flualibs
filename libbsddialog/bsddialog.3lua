@@ -296,8 +296,10 @@ is a table of menuitem groups with the form:
 .Fa sl
 - a table containing the selection results, with one entry per group:
 .Fa nil
-for separators, the selected index for radiolists, or a table of selected indices for checklists.
-.Ed
+for separators, the selected index (or
+.Fa nil
+if no item is selected) for radiolists, or a table of selected indices for
+checklists.
 .Fa l
 and
 .Fa i
@@ -327,7 +329,9 @@ is a table of menuitems with the form:
 .Ed
 .Pp
 .Fa s
-is the index of the selected menu item, using Lua-style 1-based indexing.
+is the index of the selected menu item or
+.Fa nil
+if no item is selected, using Lua-style 1-based indexing.
 .Fa i
 is the index of the focused menu item, using Lua-style 1-based indexing.
 .It Dv rv, value = bsddialog.rangebox(conf , text , rows , cols , min , max , value )
