@@ -25,14 +25,14 @@ bsddialog = require('bsddialog')
 .It Dv conf = bsddialog.initconf( )
 .It Dv bsddialog.backtitle(conf , backtitle )
 .It Dv rv, y, m, d = bsddialog.calendar(conf , text , rows , cols , y , m , d )
-.It Dv rv, i = bsddialog.checklist(conf , text , rows , cols , menurows , items , i )
+.It Dv rv, c, i = bsddialog.checklist(conf , text , rows , cols , menurows , items , i )
 .It Dv rv, y, m, d = bsddialog.datebox(conf , text , rows , cols , y , m , d )
 .It Dv rv, items, i = bsddialog.form(conf , text , rows , cols , formrows , items , i )
 .It Dv rv = bsddialog.gauge(conf , text , rows , cols , perc[ , f , sep , end ] )
 .It Dv rv = bsddialog.infobox(conf , text , rows , cols )
 .It Dv rv, i = bsddialog.menu(conf , text , rows , cols , menurows , items , i )
 .It Dv rv = bsddialog.mixedgauge(conf , text , rows , cols , mainperc , minibars )
-.It Dv rv, l, i = bsddialog.mixedlist(conf , text , rows , cols , menurows , groups , l , i )
+.It Dv rv, sl, l, i = bsddialog.mixedlist(conf , text , rows , cols , menurows , groups , l , i )
 .It Dv rv = bsddialog.msgbox(conf , text , rows , cols )
 .It Dv rv, seconds = bsddialog.pause(conf , text , rows , cols , seconds )
 .It Dv rv, s, i = bsddialog.radiolist(conf , text , rows , cols , menurows , items , i )
@@ -156,8 +156,8 @@ Build a dialog to select a date with
 .Fa m ,
 .Fa d
 as the default year, month, and day.
-.It Dv rv, i = bsddialog.checklist(conf , text , rows , cols , menurows , items , i )
-Build a dialog to select an item from a list.
+.It Dv rv, c, i = bsddialog.checklist(conf , text , rows , cols , menurows , items , i )
+Build a dialog to select items from a list.
 .Fa items
 is a table of menuitems with the form:
 .Bd -literal -offset indent
@@ -174,8 +174,10 @@ is a table of menuitems with the form:
 }
 .Ed
 .Pp
+.Fa c
+is the table of selected item indices, using Lua-style 1-based indexing.
 .Fa i
-is the index of the selected menu item, using Lua-style 1-based indexing.
+is the index of the focused item, using Lua-style 1-based indexing.
 .It Dv rv, y, m, d = bsddialog.datebox(conf , text , rows , cols , y , m , d )
 Build a dialog to select a date with
 .Fa y ,
@@ -266,7 +268,7 @@ is a table of labels and percentages for the mini bars, with the form:
 	...
 }
 .Ed
-.It Dv rv, l, i = bsddialog.mixedlist(conf , text , rows , cols , menurows , groups , l , i )
+.It Dv rv, sl, l, i = bsddialog.mixedlist(conf , text , rows , cols , menurows , groups , l , i )
 Build a dialog with a collection of checklists, radiolists, and separators.
 .Fa groups
 is a table of menuitem groups with the form:
@@ -291,6 +293,11 @@ is a table of menuitem groups with the form:
 }
 .Ed
 .Pp
+.Fa sl
+- a table containing the selection results, with one entry per group:
+.Fa nil
+for separators, the selected index for radiolists, or a table of selected indices for checklists.
+.Ed
 .Fa l
 and
 .Fa i

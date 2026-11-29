@@ -193,6 +193,32 @@ freemenuitems(struct bsddialog_menuitem *items, unsigned int nitems)
 	free(items);
 }
 
+static void
+pushchecked(lua_State *L, struct bsddialog_menuitem *items,
+    unsigned int nitems)
+{
+	lua_createtable(L, 0, 0);
+	for (unsigned int i = 0, n = 0; i < nitems; i++) {
+		if (items[i].on) {
+			lua_pushinteger(L, i + 1);
+			lua_seti(L, -2, ++n);
+		}
+	}
+}
+
+static void
+pushselected(lua_State *L, struct bsddialog_menuitem *items,
+    unsigned int nitems)
+{
+	for (unsigned int i = 0; i < nitems; i++) {
+		if (items[i].on) {
+			lua_pushinteger(L, i + 1);
+			return;
+		}
+	}
+	lua_pushnil(L);
+}
+
 static int
 l_bsddialog_checklist(lua_State *L)
 {
@@ -214,13 +240,15 @@ l_bsddialog_checklist(lua_State *L)
 
 	rv = bsddialog_checklist(conf, text, rows, cols, menurows, nitems,
 	    items, &focusitem);
-	freemenuitems(items, nitems);
 	if (rv == BSDDIALOG_ERROR) {
+		freemenuitems(items, nitems);
 		luaL_error(L, "bsddialog_checklist: %s", bsddialog_geterror());
 	}
 	lua_pushinteger(L, rv);
+	pushchecked(L, items, nitems);
+	freemenuitems(items, nitems);
 	lua_pushinteger(L, focusitem + 1);
-	return (2);
+	return (3);
 }
 
 static int
@@ -597,6 +625,29 @@ freemenugroups(struct bsddialog_menugroup *groups, unsigned int ngroups)
 	free(groups);
 }
 
+static void
+pushgroups(lua_State *L, struct bsddialog_menugroup *groups,
+    unsigned int ngroups)
+{
+	lua_createtable(L, ngroups, 0);
+	for (unsigned int i = 0; i < ngroups; i++) {
+		unsigned int nitems = groups[i].nitems;
+		struct bsddialog_menuitem *items = groups[i].items;
+
+		switch (groups[i].type) {
+		case BSDDIALOG_RADIOLIST:
+			pushselected(L, items, nitems);
+			break;;
+		case BSDDIALOG_CHECKLIST:
+			pushchecked(L, items, nitems);
+			break;
+		default:
+			lua_pushnil(L);
+		}
+		lua_seti(L, -2, i + 1);
+	}
+}
+
 static int
 l_bsddialog_mixedlist(lua_State *L)
 {
@@ -614,19 +665,21 @@ l_bsddialog_mixedlist(lua_State *L)
 	cols = luaL_checkinteger(L, 4);
 	menurows = luaL_checkinteger(L, 5);
 	groups = checkmenugroups(L, 6, &ngroups);
-	focuslist = luaL_checkinteger(L, 7);
-	focusitem = luaL_checkinteger(L, 8);
+	focuslist = luaL_checkinteger(L, 7) - 1;
+	focusitem = luaL_checkinteger(L, 8) - 1;
 
 	rv = bsddialog_mixedlist(conf, text, rows, cols, menurows, ngroups,
 	    groups, &focuslist, &focusitem);
-	freemenugroups(groups, ngroups);
 	if (rv == BSDDIALOG_ERROR) {
+		freemenugroups(groups, ngroups);
 		luaL_error(L, "bsddialog_mixedlist: %s", bsddialog_geterror());
 	}
 	lua_pushinteger(L, rv);
-	lua_pushinteger(L, focuslist);
-	lua_pushinteger(L, focusitem);
-	return (3);
+	pushgroups(L, groups, ngroups);
+	freemenugroups(groups, ngroups);
+	lua_pushinteger(L, focuslist + 1);
+	lua_pushinteger(L, focusitem + 1);
+	return (4);
 }
 
 static int
@@ -691,7 +744,6 @@ l_bsddialog_radiolist(lua_State *L)
 	unsigned int menurows, nitems;
 	struct bsddialog_menuitem *items;
 	int focusitem;
-	int selected;
 	int rv;
 
 	conf = luaL_checkudata(L, 1, BSDDIALOG_CONF_METATABLE);
@@ -704,17 +756,15 @@ l_bsddialog_radiolist(lua_State *L)
 
 	rv = bsddialog_radiolist(conf, text, rows, cols, menurows, nitems,
 	    items, &focusitem);
-	for (unsigned int i  = 0; i < nitems; i++)
-		if (items[i].on)
-			selected = i;
-	freemenuitems(items, nitems);
 	if (rv == BSDDIALOG_ERROR) {
+		freemenuitems(items, nitems);
 		luaL_error(L, "bsddialog_radiolist: %s", bsddialog_geterror());
 	}
 	lua_pushinteger(L, rv);
-	lua_pushinteger(L, selected + 1);
+	pushselected(L, items, nitems);
+	freemenuitems(items, nitems);
 	lua_pushinteger(L, focusitem + 1);
-	return (2);
+	return (3);
 }
 
 static int
