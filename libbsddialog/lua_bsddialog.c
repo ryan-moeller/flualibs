@@ -691,6 +691,7 @@ l_bsddialog_radiolist(lua_State *L)
 	unsigned int menurows, nitems;
 	struct bsddialog_menuitem *items;
 	int focusitem;
+	int selected;
 	int rv;
 
 	conf = luaL_checkudata(L, 1, BSDDIALOG_CONF_METATABLE);
@@ -703,12 +704,16 @@ l_bsddialog_radiolist(lua_State *L)
 
 	rv = bsddialog_radiolist(conf, text, rows, cols, menurows, nitems,
 	    items, &focusitem);
+	for (unsigned int i  = 0; i < nitems; i++)
+		if (items[i].on)
+			selected = i;
 	freemenuitems(items, nitems);
 	if (rv == BSDDIALOG_ERROR) {
 		luaL_error(L, "bsddialog_radiolist: %s", bsddialog_geterror());
 	}
 	lua_pushinteger(L, rv);
-	lua_pushinteger(L, focusitem);
+	lua_pushinteger(L, selected + 1);
+	lua_pushinteger(L, focusitem + 1);
 	return (2);
 }
 

@@ -35,7 +35,7 @@ bsddialog = require('bsddialog')
 .It Dv rv, l, i = bsddialog.mixedlist(conf , text , rows , cols , menurows , groups , l , i )
 .It Dv rv = bsddialog.msgbox(conf , text , rows , cols )
 .It Dv rv, seconds = bsddialog.pause(conf , text , rows , cols , seconds )
-.It Dv rv, i = bsddialog.radiolist(conf , text , rows , cols , menurows , items , i )
+.It Dv rv, s, i = bsddialog.radiolist(conf , text , rows , cols , menurows , items , i )
 .It Dv rv, value = bsddialog.rangebox(conf , text , rows , cols , min , max , value )
 .It Dv rv = bsddialog.textbox(conf , file , rows , cols )
 .It Dv rv, h, m, s = bsddialog.timebox(conf , text , rows , cols , h , m , s )
@@ -301,7 +301,7 @@ Build a dialog with an OK button.
 Build a dialog waiting
 .Fa seconds
 or until a button is pressed, returning the remaining time.
-.It Dv rv, i = bsddialog.radiolist(conf , text , rows , cols , menurows , items , i )
+.It Dv rv, s, i = bsddialog.radiolist(conf , text , rows , cols , menurows , items , i )
 Build a dialog to select an item from a list.
 .Fa items
 is a table of menuitems with the form:
@@ -319,8 +319,10 @@ is a table of menuitems with the form:
 }
 .Ed
 .Pp
-.Fa i
+.Fa s
 is the index of the selected menu item, using Lua-style 1-based indexing.
+.Fa i
+is the index of the focused menu item, using Lua-style 1-based indexing.
 .It Dv rv, value = bsddialog.rangebox(conf , text , rows , cols , min , max , value )
 Build a dialog to select a value between
 .Fa min
