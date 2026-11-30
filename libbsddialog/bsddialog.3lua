@@ -294,7 +294,7 @@ is a table of menuitem groups with the form:
 .Ed
 .Pp
 .Fa sl
-- a table containing the selection results, with one entry per group:
+is a table containing the selection results, with one entry per group:
 .Fa nil
 for separators, the selected index (or
 .Fa nil
