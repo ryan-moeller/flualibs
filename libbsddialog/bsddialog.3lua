@@ -295,9 +295,9 @@ is a table of menuitem groups with the form:
 .Pp
 .Fa sl
 is a table containing the selection results, with one entry per group:
-.Fa nil
+.Dv nil
 for separators, the selected index (or
-.Fa nil
+.Dv nil
 if no item is selected) for radiolists, or a table of selected indices for
 checklists.
 .Fa l
@@ -330,7 +330,7 @@ is a table of menuitems with the form:
 .Pp
 .Fa s
 is the index of the selected menu item or
-.Fa nil
+.Dv nil
 if no item is selected, using Lua-style 1-based indexing.
 .Fa i
 is the index of the focused menu item, using Lua-style 1-based indexing.
