@@ -8,6 +8,7 @@ SUBDIR= \
 	libcasper \
 	libdevinfo \
 	libdevstat \
+	libefivar \
 	libfetch \
 	libgeom \
 	libifconfig \

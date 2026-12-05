@@ -1,0 +1,65 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 5, 2026
+.Dt EFIVAR 3lua
+.Os
+.Sh NAME
+.Nm efivar
+.Nd Lua bindings for
+.Xr libefivar 3
+.Sh SYNOPSIS
+.Bd -literal
+efivar = require('efivar')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv data, attributes = efivar.get_variable(guid , name )
+.It Dv attributes = efivar.get_variable_attributes(guid , name )
+.It Dv size = efivar.get_variable_size(guid , name )
+.It Dv ok = efivar.set_variable(guid , name , data , attributes )
+.It Dv ok = efivar.append_variable(guid , name , data , attributes )
+.It Dv ok = efivar.del_variable(guid , name )
+.It Dv for guid, name in efivar.variables() do ... end
+.It Dv guid = efivar.name_to_guid(str )
+.It Dv name = efivar.guid_to_name(guid )
+.It Dv bool = efivar.variables_supported()
+.It Dv efivar.GLOBAL_GUID
+.It Dv efivar.VARIABLE_NON_VOLATILE
+.It Dv efivar.VARIABLE_BOOTSERVICE_ACCESS
+.It Dv efivar.VARIABLE_RUNTIME_ACCESS
+.It Dv efivar.VARIABLE_HARDWARE_ERROR_RECORD
+.It Dv efivar.VARIABLE_AUTHENTICATED_WRITE_ACCESS
+.It Dv efivar.VARIABLE_TIME_BASED_AUTHENTICATED_WRITE_ACCESS
+.It Dv efivar.VARIABLE_APPEND_WRITE
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides bindings for
+.Xr libefivar 3 .
+A
+.Fa guid
+argument is a UUID string or a name known to the library, such as
+.Qq global .
+Variable data is a binary string.
+.Pp
+Access to variables normally requires root.
+Functions which fail return
+.Dv fail ,
+an error message, and an error code, except that
+.Fn name_to_guid
+and
+.Fn guid_to_name
+return only
+.Dv fail .
+An invalid
+.Fa guid
+argument and an error while iterating raise a Lua error.
+.Sh SEE ALSO
+.Xr libefivar 3 ,
+.Xr efivar 8
+.Sh AUTHORS
+.An Ryan Moeller
