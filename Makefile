@@ -22,6 +22,7 @@ SUBDIR= \
 	mqueue \
 	netdb \
 	netinet \
+	netlink \
 	pwd \
 	readpassphrase \
 	signal \

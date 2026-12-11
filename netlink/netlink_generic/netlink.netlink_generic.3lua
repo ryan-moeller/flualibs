@@ -1,0 +1,78 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK_GENERIC 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink_generic
+.Nd Lua binding for generic netlink definitions
+.Sh SYNOPSIS
+.Bd -literal
+genl = require('netlink.netlink_generic')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv genl.CTRL_CMD_UNSPEC
+.It Dv genl.CTRL_CMD_NEWFAMILY
+.It Dv genl.CTRL_CMD_DELFAMILY
+.It Dv genl.CTRL_CMD_GETFAMILY
+.It Dv genl.CTRL_CMD_NEWOPS
+.It Dv genl.CTRL_CMD_DELOPS
+.It Dv genl.CTRL_CMD_GETOPS
+.It Dv genl.CTRL_CMD_NEWMCAST_GRP
+.It Dv genl.CTRL_CMD_DELMCAST_GRP
+.It Dv genl.CTRL_CMD_GETMCAST_GRP
+.It Dv genl.CTRL_CMD_GETPOLICY
+.It Dv genl.CTRL_ATTR_UNSPEC
+.It Dv genl.CTRL_ATTR_FAMILY_ID
+.It Dv genl.CTRL_ATTR_FAMILY_NAME
+.It Dv genl.CTRL_ATTR_VERSION
+.It Dv genl.CTRL_ATTR_HDRSIZE
+.It Dv genl.CTRL_ATTR_MAXATTR
+.It Dv genl.CTRL_ATTR_OPS
+.It Dv genl.CTRL_ATTR_MCAST_GROUPS
+.It Dv genl.CTRL_ATTR_POLICY
+.It Dv genl.CTRL_ATTR_OP_POLICY
+.It Dv genl.CTRL_ATTR_OP
+.It Dv genl.CTRL_ATTR_OP_UNSPEC
+.It Dv genl.CTRL_ATTR_OP_ID
+.It Dv genl.CTRL_ATTR_OP_FLAGS
+.It Dv genl.CTRL_ATTR_MCAST_GRP_UNSPEC
+.It Dv genl.CTRL_ATTR_MCAST_GRP_NAME
+.It Dv genl.CTRL_ATTR_MCAST_GRP_ID
+.It Dv genl.GENL_HDRLEN
+.It Dv genl.GENL_MIN_ID
+.It Dv genl.GENL_MAX_ID
+.It Dv genl.GENL_ID_CTRL
+.It Dv genl.CTRL_CMD_MAX
+.It Dv genl.CTRL_ATTR_MAX
+.It Dv genl.GENL_NAMSIZ
+.It Dv genl.CTRL_ATTR_OP_MAX
+.It Dv genl.GENL_ADMIN_PERM
+.It Dv genl.GENL_CMD_CAP_DO
+.It Dv genl.GENL_CMD_CAP_DUMP
+.It Dv genl.GENL_CMD_CAP_HASPOL
+.It Dv genl.GENL_UNS_ADMIN_PERM
+.It Dv genl.CTRL_ATTR_MCAST_GRP_MAX
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the constants from
+.In netlink/netlink_generic.h .
+.Sh EXAMPLES
+See
+.Xr netlink.netlink_route 3lua .
+.Sh SEE ALSO
+.Xr netlink.netlink 3lua ,
+.Xr netlink.netlink_route 3lua ,
+.Xr netlink.netlink_sysevent 3lua ,
+.Xr sys.socket 3lua ,
+.Xr genetlink 4 ,
+.Xr netlink 4 ,
+.Xr rtnetlink 4
+.Sh AUTHORS
+.An Ryan Moeller

@@ -1,0 +1,45 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK_SYSEVENT 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink_sysevent
+.Nd Lua binding for netlink system event definitions
+.Sh SYNOPSIS
+.Bd -literal
+nlse = require('netlink.netlink_sysevent')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv nlse.NLSE_ATTR_UNSPEC
+.It Dv nlse.NLSE_ATTR_SYSTEM
+.It Dv nlse.NLSE_ATTR_SUBSYSTEM
+.It Dv nlse.NLSE_ATTR_TYPE
+.It Dv nlse.NLSE_ATTR_DATA
+.It Dv nlse.NLSE_CMD_UNSPEC
+.It Dv nlse.NLSE_CMD_NEWEVENT
+.It Dv nlse.NLSE_ATTR_MAX
+.It Dv nlse.NLSE_CMD_MAX
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the constants from
+.In netlink/netlink_sysevent.h .
+.Sh EXAMPLES
+See
+.Xr netlink.netlink_route 3lua .
+.Sh SEE ALSO
+.Xr netlink.netlink 3lua ,
+.Xr netlink.netlink_generic 3lua ,
+.Xr netlink.netlink_route 3lua ,
+.Xr sys.socket 3lua ,
+.Xr genetlink 4 ,
+.Xr netlink 4 ,
+.Xr rtnetlink 4
+.Sh AUTHORS
+.An Ryan Moeller

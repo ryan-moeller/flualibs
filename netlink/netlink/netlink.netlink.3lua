@@ -1,0 +1,120 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink
+.Nd Lua binding for netlink(4) socket definitions
+.Sh SYNOPSIS
+.Bd -literal
+nl = require('netlink.netlink')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv addr = nl.sockaddr_nl(sa )
+.It Dv nl.NLMSGERR_ATTR_UNUSED
+.It Dv nl.NLMSGERR_ATTR_MSG
+.It Dv nl.NLMSGERR_ATTR_OFFS
+.It Dv nl.NLMSGERR_ATTR_COOKIE
+.It Dv nl.NLMSGERR_ATTR_POLICY
+.It Dv nl.NLMSGERR_ATTR_MAX
+.It Dv nl.NLMSGINFO_ATTR_UNUSED
+.It Dv nl.NLMSGINFO_ATTR_PROCESS_ID
+.It Dv nl.NLMSGINFO_ATTR_PORT_ID
+.It Dv nl.NLMSGINFO_ATTR_SEQ_ID
+.It Dv nl.SOL_NETLINK
+.It Dv nl.NETLINK_ADD_MEMBERSHIP
+.It Dv nl.NETLINK_DROP_MEMBERSHIP
+.It Dv nl.NETLINK_PKTINFO
+.It Dv nl.NETLINK_BROADCAST_ERROR
+.It Dv nl.NETLINK_NO_ENOBUFS
+.It Dv nl.NETLINK_RX_RING
+.It Dv nl.NETLINK_TX_RING
+.It Dv nl.NETLINK_LISTEN_ALL_NSID
+.It Dv nl.NETLINK_LIST_MEMBERSHIPS
+.It Dv nl.NETLINK_CAP_ACK
+.It Dv nl.NETLINK_EXT_ACK
+.It Dv nl.NETLINK_GET_STRICT_CHK
+.It Dv nl.NETLINK_MSG_INFO
+.It Dv nl.NLM_F_REQUEST
+.It Dv nl.NLM_F_MULTI
+.It Dv nl.NLM_F_ACK
+.It Dv nl.NLM_F_ECHO
+.It Dv nl.NLM_F_DUMP_INTR
+.It Dv nl.NLM_F_DUMP_FILTERED
+.It Dv nl.NLM_F_ROOT
+.It Dv nl.NLM_F_MATCH
+.It Dv nl.NLM_F_ATOMIC
+.It Dv nl.NLM_F_DUMP
+.It Dv nl.NLM_F_REPLACE
+.It Dv nl.NLM_F_EXCL
+.It Dv nl.NLM_F_CREATE
+.It Dv nl.NLM_F_APPEND
+.It Dv nl.NLM_F_NONREC
+.It Dv nl.NLM_F_CAPPED
+.It Dv nl.NLM_F_ACK_TLVS
+.It Dv nl.NLMSG_NOOP
+.It Dv nl.NLMSG_ERROR
+.It Dv nl.NLMSG_DONE
+.It Dv nl.NLMSG_OVERRUN
+.It Dv nl.NLMSG_MIN_TYPE
+.It Dv nl.NETLINK_ROUTE
+.It Dv nl.NETLINK_UNUSED
+.It Dv nl.NETLINK_USERSOCK
+.It Dv nl.NETLINK_FIREWALL
+.It Dv nl.NETLINK_SOCK_DIAG
+.It Dv nl.NETLINK_NFLOG
+.It Dv nl.NETLINK_XFRM
+.It Dv nl.NETLINK_SELINUX
+.It Dv nl.NETLINK_ISCSI
+.It Dv nl.NETLINK_AUDIT
+.It Dv nl.NETLINK_FIB_LOOKUP
+.It Dv nl.NETLINK_CONNECTOR
+.It Dv nl.NETLINK_NETFILTER
+.It Dv nl.NETLINK_IP6_FW
+.It Dv nl.NETLINK_DNRTMSG
+.It Dv nl.NETLINK_KOBJECT_UEVENT
+.It Dv nl.NETLINK_GENERIC
+.It Dv nl.NL_ITEM_ALIGN_SIZE
+.It Dv nl.NLMSG_ALIGNTO
+.It Dv nl.NLMSG_HDRLEN
+.It Dv nl.NLA_F_NESTED
+.It Dv nl.NLA_F_NET_BYTEORDER
+.It Dv nl.NLA_TYPE_MASK
+.It Dv nl.NLA_ALIGNTO
+.It Dv nl.NLA_HDRLEN
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the constants from
+.In netlink/netlink.h .
+.Bl -tag -width XXXX
+.It Dv addr = nl.sockaddr_nl(sa )
+Decode a generic
+.Vt struct sockaddr
+table, as returned by
+.Xr sys.socket 3lua ,
+into a table with
+.Va pid
+and
+.Va groups
+fields.
+.El
+.Sh EXAMPLES
+See
+.Xr netlink.netlink_route 3lua .
+.Sh SEE ALSO
+.Xr netlink.netlink_generic 3lua ,
+.Xr netlink.netlink_route 3lua ,
+.Xr netlink.netlink_sysevent 3lua ,
+.Xr sys.socket 3lua ,
+.Xr genetlink 4 ,
+.Xr netlink 4 ,
+.Xr rtnetlink 4
+.Sh AUTHORS
+.An Ryan Moeller
