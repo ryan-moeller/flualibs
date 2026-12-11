@@ -15,6 +15,7 @@ checktimespec(lua_State *L, int idx, struct timespec *t)
 {
 	int isnum;
 
+	idx = lua_absindex(L, idx);
 	if (lua_istable(L, idx)) {
 		lua_rawgeti(L, idx, 1);
 		t->tv_sec = lua_tointegerx(L, -1, &isnum);
@@ -44,6 +45,7 @@ pushtimespec(lua_State *L, struct timespec *t)
 static inline void
 checkitimerspec(lua_State *L, int idx, struct itimerspec *it)
 {
+	idx = lua_absindex(L, idx);
 	luaL_checktype(L, idx, LUA_TTABLE);
 	lua_getfield(L, idx, "value");
 	checktimespec(L, -1, &it->it_value);
