@@ -44,8 +44,6 @@ pushtimespec(lua_State *L, struct timespec *t)
 static inline void
 checkitimerspec(lua_State *L, int idx, struct itimerspec *it)
 {
-	int isnum;
-
 	luaL_checktype(L, idx, LUA_TTABLE);
 	lua_getfield(L, idx, "value");
 	checktimespec(L, -1, &it->it_value);
