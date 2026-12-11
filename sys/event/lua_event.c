@@ -7,8 +7,6 @@
 #include <sys/types.h>
 #include <sys/event.h>
 #include <errno.h>
-#include <stdlib.h>
-#include <string.h>
 #include <unistd.h>
 
 #include <lua.h>
@@ -53,6 +51,7 @@ l_wrap(lua_State *L)
 static int
 l_kevent(lua_State *L)
 {
+	luaL_Buffer b;
 	int *kqp;
 	struct kevent *changelist, event;
 	int nchanges;
@@ -66,10 +65,8 @@ l_kevent(lua_State *L)
 		luaL_argcheck(L, lua_type(L, 2) == LUA_TTABLE, 2,
 		    "`changelist' expected");
 		nchanges = luaL_len(L, 2);
-		if ((changelist = malloc(nchanges * sizeof(struct kevent)))
-		    == NULL) {
-			return (fatal(L, "malloc", ENOMEM));
-		}
+		changelist = (struct kevent *)(void *)luaL_buffinitsize(L, &b,
+		    nchanges * sizeof(struct kevent));
 		for (size_t i = 1; i <= nchanges; ++i) {
 			uintptr_t ident;
 			short filter;
