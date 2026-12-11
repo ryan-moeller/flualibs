@@ -35,6 +35,7 @@ SRCS+=	${GEN}
 CFLAGS+= \
 	-I${SRCTOP}/lib/libifconfig \
 	-I${.CURDIR} \
+	-I${.OBJDIR} \
 
 LUA=	/usr/libexec/flua
 
