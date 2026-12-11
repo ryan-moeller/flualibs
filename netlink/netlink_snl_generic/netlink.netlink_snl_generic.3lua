@@ -1,0 +1,83 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK_SNL_GENERIC 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink_snl_generic
+.Nd Lua bindings for the
+.Xr snl 3
+generic netlink helpers
+.Sh SYNOPSIS
+.Bd -literal
+local snlgen = require('netlink.netlink_snl_generic')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv ok = snlgen.snl_create_genl_msg_request(w, family_id, cmd [, nlmsg_flags ] )
+.It Dv family_id = snlgen.snl_get_genl_family(ss, name )
+.It Dv group_id, family_id = snlgen.snl_get_genl_mcast_group(ss, family, group )
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the helpers from
+.In netlink/netlink_snl_generic.h ,
+for use with
+.Xr netlink.netlink_snl 3lua .
+Loading it loads
+.Xr netlink.netlink_snl 3lua .
+.Bl -tag -width XXXX
+.It Dv ok = snlgen.snl_create_genl_msg_request(w, family_id, cmd [, nlmsg_flags ] )
+Start a generic netlink message for command
+.Fa cmd
+of family
+.Fa family_id
+in writer
+.Fa w .
+The flags default as for
+.Fn w:create_msg_request .
+.It Dv family_id = snlgen.snl_get_genl_family(ss, name )
+Look up the id of the family named
+.Fa name ,
+or return nil if there is none.
+.It Dv group_id, family_id = snlgen.snl_get_genl_mcast_group(ss, family, group )
+Look up the multicast group named
+.Fa group
+of the family named
+.Fa family ,
+returning the group id to join and the family id, or nil if there is none.
+This function needs a system with
+.Dv __FreeBSD_version
+1500030 or later.
+.El
+.Sh EXAMPLES
+Join the
+.Dq nlsysevent
+groups for
+.Xr devd 8
+style events:
+.Bd -literal -offset indent
+local socket = require('sys.socket')
+local nl = require('netlink.netlink')
+local snl = require('netlink.netlink_snl')
+local snlgen = require('netlink.netlink_snl_generic')
+
+local ss <close> = assert(snl.snl_init(nl.NETLINK_GENERIC))
+local id = snlgen.snl_get_genl_mcast_group(ss, 'nlsysevent', 'IFNET')
+if id then
+	assert(socket.setsockopt(ss:fileno(), nl.SOL_NETLINK,
+	    nl.NETLINK_ADD_MEMBERSHIP, string.pack('i', id)))
+end
+.Ed
+.Sh SEE ALSO
+.Xr snl 3 ,
+.Xr netlink.netlink_generic 3lua ,
+.Xr netlink.netlink_snl 3lua ,
+.Xr netlink.netlink_sysevent 3lua ,
+.Xr genetlink 4
+.Sh AUTHORS
+.An Ryan Moeller

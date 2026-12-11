@@ -1,0 +1,180 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK_SNL_ROUTE 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink_snl_route
+.Nd Lua bindings for the
+.Xr snl 3
+routing helpers and parsers
+.Sh SYNOPSIS
+.Bd -literal
+local snlrt = require('netlink.netlink_snl_route')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv ok = snlrt.snl_add_msg_attr_ip4(w, attr_type, in_addr )
+.It Dv ok = snlrt.snl_add_msg_attr_ip6(w, attr_type, in6_addr )
+.It Dv ok = snlrt.snl_add_msg_attr_ip(w, attr_type, sockaddr )
+.It Dv ok = snlrt.snl_add_msg_attr_ipvia(w, attr_type, sockaddr )
+.It Dv snlrt.snl_rtm_route_parser
+.It Dv snlrt.snl_rtm_link_parser
+.It Dv snlrt.snl_rtm_link_parser_simple
+.It Dv snlrt.snl_rtm_neigh_parser
+.It Dv snlrt.snl_rtm_addr_parser
+.It Dv snlrt.snl_nhmsg_parser
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides the attribute helpers from
+.In netlink/netlink_snl_route.h
+and the parsers from
+.In netlink/netlink_snl_route_parsers.h ,
+for use with
+.Xr netlink.netlink_snl 3lua .
+Loading it loads
+.Xr netlink.netlink_snl 3lua .
+.Bl -tag -width XXXX
+.It Dv ok = snlrt.snl_add_msg_attr_ip4(w, attr_type, in_addr )
+Append an IPv4 address attribute to the message in writer
+.Fa w .
+.Fa in_addr
+is the 4-byte address in network order.
+.It Dv ok = snlrt.snl_add_msg_attr_ip6(w, attr_type, in6_addr )
+Append an IPv6 address attribute;
+.Fa in6_addr
+is the 16-byte address.
+.It Dv ok = snlrt.snl_add_msg_attr_ip(w, attr_type, sockaddr )
+Append the address from a
+.Vt struct sockaddr
+table, as used by
+.Xr sys.socket 3lua .
+.It Dv ok = snlrt.snl_add_msg_attr_ipvia(w, attr_type, sockaddr )
+Append an
+.Dv RTA_VIA
+style address, with its family.
+.El
+.Pp
+The parsers are passed to
+.Fn ss:parse_nlmsg
+for the matching messages:
+.Bl -tag -width XXXX
+.It Dv snl_rtm_route_parser
+.Dv RTM_NEWROUTE ,
+into the fields of
+.Vt struct snl_parsed_route .
+.It Dv snl_rtm_link_parser
+.Dv RTM_NEWLINK ,
+into the fields of
+.Vt struct snl_parsed_link .
+.It Dv snl_rtm_link_parser_simple
+.Dv RTM_NEWLINK ,
+into the fields of
+.Vt struct snl_parsed_link_simple .
+.It Dv snl_rtm_neigh_parser
+.Dv RTM_NEWNEIGH ,
+into the fields of
+.Vt struct snl_parsed_neigh .
+.It Dv snl_rtm_addr_parser
+.Dv RTM_NEWADDR ,
+into the fields of
+.Vt struct snl_parsed_addr .
+.It Dv snl_nhmsg_parser
+.Dv RTM_NEWNEXTHOP ,
+into the fields of
+.Vt struct snl_parsed_nhop .
+.El
+.Pp
+The fields keep their C names and are converted as follows:
+.Bl -bullet
+.It
+Integers and booleans become numbers and booleans, and strings become
+strings.
+.It
+Socket addresses become tables as used by
+.Xr sys.socket 3lua ,
+to decode with
+.Xr netinet.in 3lua .
+.It
+Other attributes, such as
+.Va ifla_address ,
+become strings holding their payload.
+.It
+.Va ifla_stats64
+and
+.Va ifa_cacheinfo
+become tables with the fields of their structures.
+.It
+Arrays, such as
+.Va rta_multipath
+and
+.Va iflaf_groups ,
+become sequences.
+.It
+In
+.Va iflaf_caps ,
+.Va nla_bitset_value
+and
+.Va nla_bitset_mask
+become sequences of 32-bit words, the enabled options and the
+capabilities, and
+.Va bits
+a sequence of tables, as
+.Xr ifconfig 8
+reads them.
+.It
+Missing values are nil.
+.El
+.Pp
+Some fields need newer system headers, by
+.Dv __FreeBSD_version :
+.Va rta_expire
+of a multipath next hop needs 1600013,
+.Va ifla_num_vf
+1600020,
+.Va iflaf_groups
+1600021, and
+.Va iflaf_vf_status
+1600024.
+.Pp
+.Va rta_pref_src
+and
+.Va rta_metric
+are present only when the system headers have them.
+.Sh EXAMPLES
+List the IPv4 routes:
+.Bd -literal -offset indent
+local socket = require('sys.socket')
+local inet = require('netinet.in')
+local nl = require('netlink.netlink')
+local rt = require('netlink.netlink_route')
+local snl = require('netlink.netlink_snl')
+local snlrt = require('netlink.netlink_snl_route')
+
+local ss <close> = assert(snl.snl_init(nl.NETLINK_ROUTE))
+local w = ss:init_writer()
+w:create_msg_request(rt.RTM_GETROUTE, nl.NLM_F_REQUEST | nl.NLM_F_DUMP)
+w:reserve_msg_data(string.pack('BBBBBBBBI4', socket.AF_INET,
+    0, 0, 0, 0, 0, 0, 0, 0))
+local req = w:finalize_msg()
+assert(ss:send_message(req))
+for msg in ss.read_reply_multi, ss, req.nlmsg_seq do
+	local r = ss:parse_nlmsg(msg, snlrt.snl_rtm_route_parser)
+	local dst = r.rta_dst and inet.sockaddr_in(r.rta_dst).addr
+	print(dst, r.rtm_dst_len, r.rta_oif)
+end
+.Ed
+.Sh SEE ALSO
+.Xr snl 3 ,
+.Xr netinet.in 3lua ,
+.Xr netlink.netlink_route 3lua ,
+.Xr netlink.netlink_snl 3lua ,
+.Xr sys.socket 3lua ,
+.Xr rtnetlink 4
+.Sh AUTHORS
+.An Ryan Moeller

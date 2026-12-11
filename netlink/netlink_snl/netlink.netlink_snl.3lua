@@ -1,0 +1,235 @@
+.\"
+.\" Copyright (c) 2026 Ryan Moeller
+.\"
+.\" SPDX-License-Identifier: BSD-2-Clause
+.\"
+.Dd December 11, 2026
+.Dt NETLINK.NETLINK_SNL 3lua
+.Os
+.Sh NAME
+.Nm netlink.netlink_snl
+.Nd Lua bindings for
+.Xr snl 3
+.Sh SYNOPSIS
+.Bd -literal
+local snl = require('netlink.netlink_snl')
+.Ed
+.Pp
+.Bl -tag -width XXXX -compact
+.It Dv ss, errmsg, errcode = snl.snl_init(netlink_family )
+.It Dv ss:free( )
+.It Dv fd = ss:fileno( )
+.It Dv seq = ss:get_seq( )
+.It Dv ss:clear_lb( )
+.It Dv ok, errmsg, errcode = ss:send(data )
+.It Dv ok, errmsg, errcode = ss:send_message(msg )
+.It Dv msg, errmsg, errcode = ss:read_message( )
+.It Dv msg, errmsg, errcode = ss:read_reply(seq )
+.It Dv ok, err = ss:read_reply_code(seq )
+.It Dv msg, err = ss:read_reply_multi(seq )
+.It Dv err = ss:parse_errmsg(msg )
+.It Dv parsed = ss:parse_nlmsg(msg, parser )
+.It Dv w, errmsg, errcode = ss:init_writer( )
+.It Dv ok = w:create_msg_request(nlmsg_type [, nlmsg_flags ] )
+.It Dv ok = w:reserve_msg_data(data )
+.It Dv ok = w:add_msg_attr(attr_type, data )
+.It Dv ok = w:add_msg_attr_bool(attr_type, value )
+.It Dv ok = w:add_msg_attr_u8(attr_type, value )
+.It Dv ok = w:add_msg_attr_u16(attr_type, value )
+.It Dv ok = w:add_msg_attr_u32(attr_type, value )
+.It Dv ok = w:add_msg_attr_u64(attr_type, value )
+.It Dv ok = w:add_msg_attr_s8(attr_type, value )
+.It Dv ok = w:add_msg_attr_s16(attr_type, value )
+.It Dv ok = w:add_msg_attr_s32(attr_type, value )
+.It Dv ok = w:add_msg_attr_s64(attr_type, value )
+.It Dv ok = w:add_msg_attr_flag(attr_type )
+.It Dv ok = w:add_msg_attr_string(attr_type, str )
+.It Dv off = w:add_msg_attr_nested(attr_type )
+.It Dv w:end_attr_nested(off )
+.It Dv off = w:get_msg_offset( )
+.It Dv msg = w:finalize_msg( )
+.It Dv w:abort_msg( )
+.It Dv ok, errmsg, errcode = w:send_msgs( )
+.It Dv msg.nlmsg_len
+.It Dv msg.nlmsg_type
+.It Dv msg.nlmsg_flags
+.It Dv msg.nlmsg_seq
+.It Dv msg.nlmsg_pid
+.It Dv data = msg:data( )
+.El
+.Sh DESCRIPTION
+The
+.Nm
+module provides bindings for the simple netlink library in
+.In netlink/netlink_snl.h .
+The functions keep their C names; those that take a
+.Vt struct snl_state
+or a
+.Vt struct snl_writer
+are methods of the state or writer object.
+.Pp
+Messages are objects holding a copy of one netlink message, so unlike the
+pointers the C functions return, they remain valid after the next read.
+The header fields can be read as
+.Va msg.nlmsg_len ,
+.Va msg.nlmsg_type ,
+.Va msg.nlmsg_flags ,
+.Va msg.nlmsg_seq
+and
+.Va msg.nlmsg_pid .
+.Pp
+Parsers are objects from the modules for the netlink families, such as
+.Xr netlink.netlink_snl_route 3lua .
+Parsing returns a table with the fields of the C output structure, by
+their C names.
+Parsers are tables of C callbacks and cannot be made in Lua; use
+.Fn msg:data
+and
+.Fn string.unpack
+for messages without a parser.
+.Bl -tag -width XXXX
+.It Dv ss, errmsg, errcode = snl.snl_init(netlink_family )
+Open a netlink socket of the given protocol, such as
+.Dv NETLINK_ROUTE
+from
+.Xr netlink.netlink 3lua ,
+and return a state object.
+The state is freed when it is collected or closed.
+.It Dv ss:free( )
+Close the socket and free the buffers.
+Freeing a state more than once is harmless.
+.It Dv fd = ss:fileno( )
+Get the socket, to wait on with
+.Xr sys.event 3lua
+or to join multicast groups with
+.Fn setsockopt
+from
+.Xr sys.socket 3lua .
+.It Dv seq = ss:get_seq( )
+Get the next sequence number.
+.It Dv ss:clear_lb( )
+Release the memory used by earlier parses.
+Long-running programs should call it after handling each batch of messages.
+Writers allocate from the same memory, so a writer created before the call
+can no longer be used and raises an error.
+.It Dv ok, errmsg, errcode = ss:send(data )
+Send the string
+.Fa data .
+.It Dv ok, errmsg, errcode = ss:send_message(msg )
+Send one message.
+.It Dv msg, errmsg, errcode = ss:read_message( )
+Read the next message, blocking until one arrives unless the socket is
+non-blocking.
+One read from the socket can return several messages; the others are kept
+in the state and returned by the following calls without touching the
+socket, so the socket does not become readable for them.
+.It Dv msg, errmsg, errcode = ss:read_reply(seq )
+Read messages until one with sequence number
+.Fa seq ,
+discarding the others.
+.It Dv ok, err = ss:read_reply_code(seq )
+Read the reply to a request and return whether it succeeded, and a table
+describing the reply with the fields of
+.Vt struct snl_errmsg_data :
+.Va error ,
+.Va error_offs ,
+.Va error_str
+and
+.Va cookie .
+.It Dv msg, err = ss:read_reply_multi(seq )
+Read the next message of a multipart reply.
+At the end of the reply or on an error, return nil and a table as for
+.Fn ss:read_reply_code .
+.It Dv err = ss:parse_errmsg(msg )
+Parse an
+.Dv NLMSG_ERROR
+message into a table as for
+.Fn ss:read_reply_code .
+.It Dv parsed = ss:parse_nlmsg(msg, parser )
+Parse a message, returning a table or fail.
+.It Dv w, errmsg, errcode = ss:init_writer( )
+Create a writer for building messages.
+.It Dv ok = w:create_msg_request(nlmsg_type [, nlmsg_flags ] )
+Start a message.
+The flags default to
+.Dv NLM_F_REQUEST
+and
+.Dv NLM_F_ACK ;
+C callers change them through the header the function returns.
+.It Dv ok = w:reserve_msg_data(data )
+Append the string
+.Fa data ,
+such as a family header packed with
+.Fn string.pack .
+.It Dv ok = w:add_msg_attr(attr_type, data )
+Append an attribute whose payload is the string
+.Fa data .
+.It Dv ok = w:add_msg_attr_u8(attr_type, value )
+Append an integer attribute; likewise for the other sizes, signed and
+unsigned, and for
+.Fn add_msg_attr_bool ,
+.Fn add_msg_attr_flag
+and
+.Fn add_msg_attr_string .
+The
+.Fn add_msg_attr_bool
+method needs a system with
+.Dv __FreeBSD_version
+1500015 or later.
+.It Dv off = w:add_msg_attr_nested(attr_type )
+Start a nested attribute, returning its offset for
+.Fn w:end_attr_nested ,
+which ends it.
+.It Dv off = w:get_msg_offset( )
+Get the offset of the end of the message.
+.It Dv msg = w:finalize_msg( )
+Finish the message, setting its length and sequence number, and return it.
+.It Dv w:abort_msg( )
+Discard the message being built.
+.It Dv ok, errmsg, errcode = w:send_msgs( )
+Send every finished message in the writer.
+.It Dv data = msg:data( )
+Get the payload following the message header.
+.El
+.Sh EXAMPLES
+Wait for link state changes, reading every message each time the socket
+becomes readable:
+.Bd -literal -offset indent
+local fcntl = require('fcntl')
+local event = require('sys.event')
+local socket = require('sys.socket')
+local nl = require('netlink.netlink')
+local rt = require('netlink.netlink_route')
+local snl = require('netlink.netlink_snl')
+local snlrt = require('netlink.netlink_snl_route')
+
+local ss = assert(snl.snl_init(nl.NETLINK_ROUTE))
+local fd = ss:fileno()
+assert(socket.setsockopt(fd, nl.SOL_NETLINK, nl.NETLINK_ADD_MEMBERSHIP,
+    string.pack('i', rt.RTNLGRP_LINK)))
+local fl = assert(fcntl.fcntl(fd, fcntl.F_GETFL))
+assert(fcntl.fcntl(fd, fcntl.F_SETFL, fl | fcntl.O_NONBLOCK))
+local kq = assert(event.kqueue())
+assert(kq:kevent({{ident = fd, filter = event.EVFILT_READ,
+    flags = event.EV_ADD}}, 0))
+while kq:kevent() do
+	for msg in ss.read_message, ss do
+		if msg.nlmsg_type == rt.RTM_NEWLINK then
+			local link = ss:parse_nlmsg(msg,
+			    snlrt.snl_rtm_link_parser_simple)
+			print(link.ifla_ifname, link.ifi_flags)
+		end
+	end
+	ss:clear_lb()
+end
+.Ed
+.Sh SEE ALSO
+.Xr snl 3 ,
+.Xr netlink.netlink 3lua ,
+.Xr netlink.netlink_snl_generic 3lua ,
+.Xr netlink.netlink_snl_route 3lua ,
+.Xr sys.event 3lua ,
+.Xr sys.socket 3lua ,
+.Xr netlink 4
+.Sh AUTHORS
+.An Ryan Moeller
