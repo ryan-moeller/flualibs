@@ -48,6 +48,7 @@ fatal(lua_State *L, const char *source, int error)
 enum wrapperuv {
 	COOKIE = 1,
 	REF = 2,
+	GEN = 3,
 };
 
 static inline void
@@ -78,6 +79,32 @@ getref(lua_State *L, int idx)
 	return (lua_getiuservalue(L, idx, REF));
 }
 
+static inline void
+setgen(lua_State *L, int idx, lua_Integer gen)
+{
+	idx = lua_absindex(L, idx);
+	lua_pushinteger(L, gen);
+	lua_setiuservalue(L, idx, GEN);
+}
+
+static inline lua_Integer
+getgen(lua_State *L, int idx)
+{
+	lua_Integer gen;
+
+	lua_getiuservalue(L, idx, GEN);
+	gen = lua_tointeger(L, -1);
+	lua_pop(L, 1);
+	return (gen);
+}
+
+static inline void
+bumpgen(lua_State *L, int idx)
+{
+	idx = lua_absindex(L, idx);
+	setgen(L, idx, getgen(L, idx) + 1);
+}
+
 static inline int
 new(lua_State *L, void *cookie, const char *metatable)
 {
@@ -98,6 +125,30 @@ newref(lua_State *L, int idx, void *cookie, const char *metatable)
 
 	setcookie(L, -1, cookie);
 	setref(L, -1, idx);
+	return (1);
+}
+
+static inline int
+newgen(lua_State *L, void *cookie, const char *metatable)
+{
+	lua_newuserdatauv(L, 0, 3);
+	luaL_setmetatable(L, metatable);
+
+	setcookie(L, -1, cookie);
+	setgen(L, -1, 0);
+	return (1);
+}
+
+static inline int
+newrefgen(lua_State *L, int idx, void *cookie, const char *metatable)
+{
+	idx = lua_absindex(L, idx);
+	lua_newuserdatauv(L, 0, 3);
+	luaL_setmetatable(L, metatable);
+
+	setcookie(L, -1, cookie);
+	setref(L, -1, idx);
+	setgen(L, -1, getgen(L, idx));
 	return (1);
 }
 
@@ -137,6 +188,18 @@ checkcookie(lua_State *L, int idx, const char *metatable)
 	cookie = checkcookienull(L, idx, metatable);
 	luaL_argcheck(L, cookie != NULL, idx, "cookie expired");
 	return (cookie);
+}
+
+static inline void
+checkgen(lua_State *L, int idx)
+{
+	lua_Integer gen;
+
+	idx = lua_absindex(L, idx);
+	getref(L, idx);
+	gen = getgen(L, -1);
+	lua_pop(L, 1);
+	luaL_argcheck(L, getgen(L, idx) == gen, idx, "stale");
 }
 
 static inline void *
