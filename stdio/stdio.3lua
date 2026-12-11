@@ -3,12 +3,14 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd December 25, 2025
+.Dd December 11, 2026
 .Dt STDIO 3lua
 .Os
 .Sh NAME
 .Nm stdio
-.Nd Lua binding for
+.Nd Lua bindings for
+.Xr fdopen 3
+and
 .Xr fileno 3
 .Sh SYNOPSIS
 .Bd -literal
@@ -16,6 +18,7 @@ stdio = require('stdio')
 .Ed
 .Pp
 .Bl -tag -width XXXX -compact
+.It Dv file, err, code = stdio.fdopen(fd[ , mode ] )
 .It Dv fd = stdio.fileno(file )
 .It Dv fd = file:fileno( )
 .El
@@ -23,9 +26,32 @@ stdio = require('stdio')
 The
 .Nm
 module provides bindings for the
+.Xr fdopen 3
+and
 .Xr fileno 3
-library routine.
+library routines.
 .Bl -tag -width XXXX
+.It Dv file, err, code = stdio.fdopen(fd[ , mode ] )
+Wraps
+.Xr fdopen 3 .
+Returns a Lua
+.Vt file
+handle for the open descriptor
+.Fa fd ,
+such as a socket from
+.Fn accept ,
+so code written for
+.Vt file
+handles can use it.
+.Fa mode
+defaults to
+.Ql r .
+Closing the handle closes
+.Fa fd .
+A stream cannot both read and write a socket, because switching
+directions needs a seek; open a second handle on a
+.Fn dup
+of the descriptor for writing.
 .It Dv fd = stdio.fileno(file )
 Wraps
 .Xr fileno 3 .
@@ -69,6 +95,7 @@ until false
 kq:close()
 .Ed
 .Sh SEE ALSO
+.Xr fdopen 3 ,
 .Xr fileno 3 ,
 .Xr sys.event 3lua ,
 .Xr unistd 3lua
