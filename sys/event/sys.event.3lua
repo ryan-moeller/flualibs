@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd January 10, 2026
+.Dd December 11, 2026
 .Dt SYS.EVENT 3lua
 .Os
 .Sh NAME
@@ -19,7 +19,8 @@ local event = require('sys.event')
 .Bl -tag -width XXXX -compact
 .It Dv kq, errmsg, errcode = event.kqueue([flags ] )
 .It Dv kq = event.wrap(fd )
-.It Dv event, errmsg, errcode = kq:kevent([changelist ] )
+.It Dv event, errmsg, errcode = kq:kevent([changelist [, nil, timeout ] ] )
+.It Dv events, errmsg, errcode = kq:kevent(changelist, nevents [, timeout ] )
 .It Dv ok, errmsg, errcode = kq:close( )
 .It Dv fd = kq:fileno()
 .It Dv event.EV_ADD
@@ -108,12 +109,49 @@ Wraps
 Wrap an existing raw kqueue descriptor number in a
 .Vt userdata
 object.
-.It Dv event, errmsg, errcode = kq:kevent([changelist ] )
+.It Dv event, errmsg, errcode = kq:kevent([changelist [, nil, timeout ] ] )
 Wraps
 .Xr kevent 2 .
 Apply an optional
 .Fa changelist
 to the queue and wait for an event to return.
+If a
+.Fa timeout
+is given and passes with no event, nothing is returned.
+Because this form waits for an event, a call that only registers changes
+blocks until one arrives, and returns it.
+.It Dv events, errmsg, errcode = kq:kevent(changelist, nevents [, timeout ] )
+Apply an optional
+.Fa changelist
+and return a sequence of up to
+.Fa nevents
+events, which is empty if the
+.Fa timeout
+passes first.
+With
+.Fa nevents
+of 0 the changes are applied and the call returns at once.
+With
+.Dv EV_RECEIPT
+in the flags of each change and
+.Fa nevents
+at least the number of changes, every change is answered with an event
+carrying
+.Dv EV_ERROR
+and its
+.Xr errno 2
+value in
+.Va data ,
+0 on success, so one failed change does not hide the others.
+.Pp
+.Fa changelist
+may be nil.
+.Fa timeout
+is nil to wait indefinitely, or an integer number of seconds or a pair of
+integers
+.Brq Va sec , nsec ,
+as for
+.Xr sys.timerfd 3lua .
 .It Dv ok, errmsg, errcode = kq:close( )
 Close the kernel event queue descriptor.
 .It Dv fd = kq:fileno()
@@ -200,6 +238,7 @@ kq:close()
 .Ed
 .Sh SEE ALSO
 .Xr kqueue 2 ,
-.Xr stdio 3lua
+.Xr stdio 3lua ,
+.Xr sys.timerfd 3lua
 .Sh AUTHORS
 .An Ryan Moeller

@@ -4,14 +4,18 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#include <sys/types.h>
+#include <sys/param.h>
 #include <sys/event.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <unistd.h>
 
 #include <lua.h>
 #include <lauxlib.h>
 
+#include "sys/timespec/lua_timespec.h"
 #include "luaerror.h"
 #include "utils.h"
 
@@ -48,131 +52,157 @@ l_wrap(lua_State *L)
 	return (1);
 }
 
-static int
-l_kevent(lua_State *L)
+/*
+ * Fill in a struct kevent from the change table at the top of the stack,
+ * leaving the stack as it was.
+ */
+static void
+checkchange(lua_State *L, int arg, struct kevent *kev)
 {
-	luaL_Buffer b;
-	int *kqp;
-	struct kevent *changelist, event;
-	int nchanges;
+	uintptr_t ident;
+	short filter;
+	u_short flags;
+	u_int fflags;
+	int64_t data;
+	void *udata;
 
-	kqp = luaL_checkudata(L, 1, KQUEUE_METATABLE);
-
-	if (lua_isnoneornil(L, 2)) {
-		changelist = NULL;
-		nchanges = 0;
+	/* Accept "cookie" as an alias for "ident" field. */
+	if (lua_getfield(L, -1, "cookie") == LUA_TLIGHTUSERDATA) {
+		/* Some event sources put a pointer in ident. */
+		ident = (uintptr_t)lua_touserdata(L, -1);
+		lua_pop(L, 1);
+	} else if (lua_getfield(L, -2, "ident") == LUA_TNUMBER) {
+		ident = lua_tointeger(L, -1);
+		lua_pop(L, 2);
 	} else {
-		luaL_argcheck(L, lua_type(L, 2) == LUA_TTABLE, 2,
-		    "`changelist' expected");
-		nchanges = luaL_len(L, 2);
-		changelist = (struct kevent *)(void *)luaL_buffinitsize(L, &b,
-		    nchanges * sizeof(struct kevent));
-		for (size_t i = 1; i <= nchanges; ++i) {
-			uintptr_t ident;
-			short filter;
-			u_short flags;
-			u_int fflags;
-			int64_t data;
-			void *udata;
-
-			luaL_argcheck(L, lua_geti(L, 2, i) == LUA_TTABLE, 2,
-			    "`changelist' invalid");
-
-			/* Accept "cookie" as an alias for "ident" field. */
-			if (lua_getfield(L, -1, "cookie")
-			    == LUA_TLIGHTUSERDATA) {
-				/* Some event sources put a pointer in ident. */
-				ident = (uintptr_t)lua_touserdata(L, -1);
-				lua_pop(L, 1);
-			} else if (lua_getfield(L, -2, "ident")
-			    == LUA_TNUMBER) {
-				ident = lua_tointeger(L, -1);
-				lua_pop(L, 2);
-			} else {
-				return (luaL_argerror(L, 2,
-				    "`changelist' invalid ident"));
-			}
+		luaL_argerror(L, arg, "`changelist' invalid ident");
+	}
 
 #define INTFIELD(name) ({ \
-			luaL_argcheck(L, \
-			    lua_getfield(L, -1, #name) == LUA_TNUMBER, 2, \
-			    "`changelist' invalid " #name); \
-			name = lua_tointeger(L, -1); \
-			lua_pop(L, 1); \
+	luaL_argcheck(L, lua_getfield(L, -1, #name) == LUA_TNUMBER, arg, \
+	    "`changelist' invalid " #name); \
+	name = lua_tointeger(L, -1); \
+	lua_pop(L, 1); \
 })
-			INTFIELD(filter);
-			INTFIELD(flags);
+	INTFIELD(filter);
+	INTFIELD(flags);
 #undef INTFIELD
 #define OPTINTFIELD(name) ({ \
-			if (lua_getfield(L, -1, #name) == LUA_TNIL) { \
-				name = 0; \
-			} else if (lua_isinteger(L, -1)) { \
-				name = lua_tointeger(L, -1); \
-			} else { \
-				return (luaL_argerror(L, 2, \
-				    "`changelist' invalid " #name)); \
-			} \
-			lua_pop(L, 1); \
+	if (lua_getfield(L, -1, #name) == LUA_TNIL) { \
+		name = 0; \
+	} else if (lua_isinteger(L, -1)) { \
+		name = lua_tointeger(L, -1); \
+	} else { \
+		luaL_argerror(L, arg, "`changelist' invalid " #name); \
+	} \
+	lua_pop(L, 1); \
 })
-			OPTINTFIELD(fflags);
-			OPTINTFIELD(data);
+	OPTINTFIELD(fflags);
+	OPTINTFIELD(data);
 #undef OPTINTFIELD
-			switch (lua_getfield(L, -1, "udata")) {
-			case LUA_TNIL:
-				udata = NULL;
-				break;
-			case LUA_TTHREAD:
-				/*
-				 * XXX: This pointer has to outlive the event in
-				 * the kqueue, but the kernel doesn't tell us
-				 * when the event is removed.  Dealing with this
-				 * is up to the user...
-				 */
-				udata = lua_tothread(L, -1);
-				break;
-			default:
-				return (luaL_argerror(L, 2,
-				    "`changelist' invalid udata"));
-			}
-			lua_pop(L, 1);
-
-			EV_SET(&changelist[i-1], ident, filter, flags, fflags,
-			    data, udata);
-			lua_pop(L, 1);
-		}
-	}
-
-	/* TODO: Getting more than one event at a time would be nice. */
-	switch (kevent(*kqp, changelist, nchanges, &event, 1, NULL)) {
-	case 1:
+	switch (lua_getfield(L, -1, "udata")) {
+	case LUA_TNIL:
+		udata = NULL;
 		break;
-	case -1:
-		return (fail(L, errno));
+	case LUA_TTHREAD:
+		/*
+		 * XXX: This pointer has to outlive the event in the kqueue,
+		 * but the kernel doesn't tell us when the event is removed.
+		 * Dealing with this is up to the user...
+		 */
+		udata = lua_tothread(L, -1);
+		break;
 	default:
-		return (luaL_error(L, "kevent failed spectacularly"));
+		luaL_argerror(L, arg, "`changelist' invalid udata");
 	}
+	lua_pop(L, 1);
 
+	EV_SET(kev, ident, filter, flags, fflags, data, udata);
+}
+
+static void
+pushkevent(lua_State *L, const struct kevent *kev)
+{
 	lua_newtable(L);
 #define INTFIELD(name) ({ \
-	lua_pushinteger(L, event.name); \
+	lua_pushinteger(L, kev->name); \
 	lua_setfield(L, -2, #name); \
 })
 	INTFIELD(ident);
 	/* Some event sources put a pointer in ident (e.g. AIO). */
-	lua_pushlightuserdata(L, (void *)event.ident);
+	lua_pushlightuserdata(L, (void *)kev->ident);
 	lua_setfield(L, -2, "cookie");
 	INTFIELD(filter);
 	INTFIELD(flags);
 	INTFIELD(fflags);
 	INTFIELD(data);
+#undef INTFIELD
 	/* FIXME: coroutine must be from same thread state */
-	if (event.udata != NULL) {
+	if (kev->udata != NULL) {
 		lua_pushstring(L, "udata");
-		lua_pushthread(event.udata);
-		lua_xmove(event.udata, L, 1);
+		lua_pushthread(kev->udata);
+		lua_xmove(kev->udata, L, 1);
 		lua_rawset(L, -3);
 	}
-#undef INTFIELD
+}
+
+static int
+l_kevent(lua_State *L)
+{
+	luaL_Buffer b;
+	struct timespec timeout, *timeoutp;
+	struct kevent *kevs;
+	lua_Integer nchanges, nevents;
+	int *kqp;
+	int n;
+	bool list;
+
+	kqp = luaL_checkudata(L, 1, KQUEUE_METATABLE);
+	if (lua_isnoneornil(L, 2)) {
+		nchanges = 0;
+	} else {
+		luaL_argcheck(L, lua_type(L, 2) == LUA_TTABLE, 2,
+		    "`changelist' expected");
+		nchanges = luaL_len(L, 2);
+		luaL_argcheck(L, nchanges <= INT_MAX, 2,
+		    "`changelist' too long");
+	}
+	list = !lua_isnoneornil(L, 3);
+	nevents = luaL_optinteger(L, 3, 1);
+	luaL_argcheck(L, nevents >= 0 && nevents <= INT_MAX, 3,
+	    "`nevents' out of range");
+	if (lua_isnoneornil(L, 4)) {
+		timeoutp = NULL;
+	} else {
+		checktimespec(L, 4, &timeout);
+		timeoutp = &timeout;
+	}
+
+	/* kevent(2) may use the same array for the changes and the events. */
+	if ((size_t)MAX(nchanges, nevents) > SIZE_MAX / sizeof(*kevs))
+		return (luaL_error(L, "too many events"));
+	kevs = (struct kevent *)(void *)luaL_buffinitsize(L, &b,
+	    MAX(nchanges, nevents) * sizeof(*kevs));
+	for (lua_Integer i = 0; i < nchanges; i++) {
+		luaL_argcheck(L, lua_geti(L, 2, i + 1) == LUA_TTABLE, 2,
+		    "`changelist' invalid");
+		checkchange(L, 2, &kevs[i]);
+		lua_pop(L, 1);
+	}
+
+	if ((n = kevent(*kqp, kevs, nchanges, kevs, nevents, timeoutp)) == -1)
+		return (fail(L, errno));
+	if (!list) {
+		if (n == 0)
+			return (0);	/* timed out */
+		pushkevent(L, &kevs[0]);
+		return (1);
+	}
+	lua_createtable(L, n, 0);
+	for (int i = 0; i < n; i++) {
+		pushkevent(L, &kevs[i]);
+		lua_rawseti(L, -2, i + 1);
+	}
 	return (1);
 }
 
