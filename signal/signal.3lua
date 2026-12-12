@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd January 9, 2026
+.Dd December 11, 2026
 .Dt SIGNAL 3lua
 .Os
 .Sh NAME
@@ -16,6 +16,7 @@ local signal = require('signal')
 .Ed
 .Pp
 .Bl -tag -width XXXX -compact
+.It Dv ok, errmsg, errcode = signal.kill(pid , sig )
 .It Dv signal.SIGHUP
 .It Dv signal.SIGINT
 .It Dv signal.SIGQUIT
@@ -126,6 +127,11 @@ local signal = require('signal')
 The
 .Nm
 module provides bindings for the software signal facilities in libc.
+.Bl -tag -width XXXX
+.It Dv ok, errmsg, errcode = signal.kill(pid , sig )
+Wraps
+.Xr kill 2 .
+.El
 .Pp
 .Vt struct sigevent
 function parameters are specified as a table of the form
@@ -160,6 +166,7 @@ return values have a similar form:
 }
 .Ed
 .Sh SEE ALSO
+.Xr kill 2 ,
 .Xr sigaction 2 ,
 .Xr sigevent 3 ,
 .Xr signal 3

@@ -4,16 +4,40 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <errno.h>
 #include <signal.h>
 
 #include <lua.h>
+#include <lauxlib.h>
+
+#include "utils.h"
+
+static int
+l_kill(lua_State *L)
+{
+	pid_t pid;
+	int sig;
+
+	pid = luaL_checkinteger(L, 1);
+	sig = luaL_checkinteger(L, 2);
+
+	if (kill(pid, sig) == -1) {
+		return (fail(L, errno));
+	}
+	return (success(L));
+}
 
 /* TODO: signal(3) and sigaction(2) and related bindings */
+
+static const struct luaL_Reg l_signal_funcs[] = {
+	{"kill", l_kill},
+	{NULL, NULL}
+};
 
 int
 luaopen_signal(lua_State *L)
 {
-	lua_newtable(L);
+	luaL_newlib(L, l_signal_funcs);
 #define DEFINE(ident) ({ \
 	lua_pushinteger(L, ident); \
 	lua_setfield(L, -2, #ident); \
