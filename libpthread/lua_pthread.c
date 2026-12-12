@@ -420,7 +420,7 @@ l_pthread_create(lua_State *L)
 	}
 
 	if ((threadp = malloc(sizeof(*threadp))) == NULL) {
-		lua_close(L);
+		lua_close(l);
 		attr_destroy(L, &attr);
 		return (fatal(L, "malloc", ENOMEM));
 	}
