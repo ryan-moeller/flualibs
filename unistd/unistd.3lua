@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd December 28, 2025
+.Dd December 11, 2026
 .Dt UNISTD 3lua
 .Os
 .Sh NAME
@@ -20,6 +20,10 @@ unistd = require('unistd')
 .It Dv unistd._exit([status ] )
 .It Dv ok, errmsg, errcode = unistd.access(path , mode )
 .It Dv ok, errmsg, errcode = unistd.eaccess(path , mode )
+.It Dv ok, errmsg, errcode = unistd.execv(path , argv )
+.It Dv ok, errmsg, errcode = unistd.execve(path , argv , envp )
+.It Dv ok, errmsg, errcode = unistd.execvp(file , argv )
+.It Dv ok, errmsg, errcode = unistd.fexecve(fd | file , argv , envp )
 .It Dv ok, errmsg, errcode = unistd.faccessat(dfd , path , mode[ , flag ] )
 .It Dv ok, errmsg, errcode = unistd.acct([path ] )
 .It Dv ok, errmsg, errcode = unistd.chdir(path )
@@ -386,6 +390,25 @@ Wraps
 .It Dv ok, errmsg, errcode = unistd.eaccess(path , mode )
 Wraps
 .Xr eaccess 2 .
+.It Dv ok, errmsg, errcode = unistd.execv(path , argv )
+Wraps
+.Xr execv 3 .
+.Va argv
+is an array of strings.
+The exec functions return only on failure.
+.It Dv ok, errmsg, errcode = unistd.execve(path , argv , envp )
+Wraps
+.Xr execve 2 .
+.Va envp
+is an array of
+.Qq name=value
+strings or a table mapping names to values.
+.It Dv ok, errmsg, errcode = unistd.execvp(file , argv )
+Wraps
+.Xr execvp 3 .
+.It Dv ok, errmsg, errcode = unistd.fexecve(fd | file , argv , envp )
+Wraps
+.Xr fexecve 2 .
 .It Dv ok, errmsg, errcode = unistd.faccessat(dfd , path , mode[ , flag ] )
 Wraps
 .Xr faccessat 2 .

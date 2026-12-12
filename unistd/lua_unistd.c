@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025 Ryan Moeller
+ * Copyright (c) 2025-2026 Ryan Moeller
  *
  * SPDX-License-Identifier: BSD-2-Clause
  */
@@ -84,6 +84,107 @@ l_eaccess(lua_State *L)
 		return (fail(L, errno));
 	}
 	return (success(L));
+}
+
+/*
+ * Build a NULL-terminated string vector from the table at idx: an array of
+ * strings or, if envmap, also a table of name = value pairs (for environ).
+ * The vector is a userdata so that errors free it.
+ */
+static char **
+checkstrv(lua_State *L, int idx, bool envmap)
+{
+	char **vec;
+	const char *s;
+	size_t n;
+	int anchor, i;
+
+	idx = lua_absindex(L, idx);
+	luaL_checktype(L, idx, LUA_TTABLE);
+	lua_newtable(L);
+	anchor = lua_gettop(L);
+	n = 0;
+	for (i = 1; lua_geti(L, idx, i) != LUA_TNIL; i++) {
+		luaL_argcheck(L, lua_type(L, -1) == LUA_TSTRING, idx,
+		    "array elements must be strings");
+		lua_rawseti(L, anchor, ++n);
+	}
+	lua_pop(L, 1);
+	if (envmap && n == 0) {
+		lua_pushnil(L);
+		while (lua_next(L, idx) != 0) {
+			luaL_argcheck(L, lua_type(L, -2) == LUA_TSTRING &&
+			    lua_type(L, -1) == LUA_TSTRING, idx,
+			    "name and value must be strings");
+			lua_pushfstring(L, "%s=%s", lua_tostring(L, -2),
+			    lua_tostring(L, -1));
+			lua_rawseti(L, anchor, ++n);
+			lua_pop(L, 1);
+		}
+	}
+	vec = lua_newuserdatauv(L, (n + 1) * sizeof(*vec), 0);
+	for (i = 0; i < (int)n; i++) {
+		lua_rawgeti(L, anchor, i + 1);
+		s = lua_tostring(L, -1);
+		vec[i] = __DECONST(char *, s);
+		lua_pop(L, 1);
+	}
+	vec[n] = NULL;
+	return (vec);
+}
+
+static int
+l_execv(lua_State *L)
+{
+	const char *path;
+	char **argv;
+
+	path = luaL_checkstring(L, 1);
+	argv = checkstrv(L, 2, false);
+
+	execv(path, argv);
+	return (fail(L, errno));
+}
+
+static int
+l_execve(lua_State *L)
+{
+	const char *path;
+	char **argv, **envp;
+
+	path = luaL_checkstring(L, 1);
+	argv = checkstrv(L, 2, false);
+	envp = checkstrv(L, 3, true);
+
+	execve(path, argv, envp);
+	return (fail(L, errno));
+}
+
+static int
+l_execvp(lua_State *L)
+{
+	const char *file;
+	char **argv;
+
+	file = luaL_checkstring(L, 1);
+	argv = checkstrv(L, 2, false);
+
+	execvp(file, argv);
+	return (fail(L, errno));
+}
+
+static int
+l_fexecve(lua_State *L)
+{
+	char **argv, **envp;
+	int fd;
+
+	fd = checkfd(L, 1);
+	argv = checkstrv(L, 2, false);
+	envp = checkstrv(L, 3, true);
+
+	fexecve(fd, argv, envp);
+	return (fail(L, errno));
 }
 
 static int
@@ -1932,7 +2033,9 @@ static const struct luaL_Reg l_unistd_funcs[] = {
 	{"eaccess", l_eaccess},
 	{"endusershell", l_endusershell},
 	{"enter_restricted_mode", l_enter_restricted_mode}, /* XXX */
-	/* TODO: which exec* variants are usable? */
+	{"execv", l_execv},
+	{"execve", l_execve},
+	{"execvp", l_execvp},
 	{"faccessat", l_faccessat},
 	{"fchdir", l_fchdir},
 	{"fchown", l_fchown},
@@ -1941,6 +2044,7 @@ static const struct luaL_Reg l_unistd_funcs[] = {
 	{"fchroot", l_fchroot},
 #endif
 	{"fdatasync", l_fdatasync},
+	{"fexecve", l_fexecve},
 	{"feature_present", l_feature_present},
 	{"fflagstostr", l_fflagstostr},
 	{"fork", l_fork},
