@@ -328,7 +328,7 @@ thread_cleanup(void *arg)
 	getcleanupstack(L);
 	idx = lua_gettop(L);
 	n = luaL_len(L, -1);
-	for (int i = 1; i <= n; i++) {
+	for (int i = n; i >= 1; i--) {
 		int len;
 
 		lua_rawgeti(L, idx, i);

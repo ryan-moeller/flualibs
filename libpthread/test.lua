@@ -46,4 +46,25 @@ for _, thread in ipairs(threads) do
     print(('joined %q%s'):format(threadid, threadid == serial and ' (last)' or ''))
 end
 
+-- Cleanup handlers run last pushed first.
+do
+    local path = os.tmpname()
+    local t = assert(pthread.create(function(path)
+        local pthread = require('pthread')
+        local f = assert(io.open(path, 'w'))
+        pthread.cleanup.push(f.close, f)
+        pthread.cleanup.push(f.write, f, 'a')
+        pthread.cleanup.push(f.write, f, 'b')
+        pthread.self():cancel()
+        pthread.testcancel()
+    end, path))
+    local ok, why = t:join()
+    assert(ok == false and why == 'canceled')
+    local f = assert(io.open(path))
+    assert(f:read('a') == 'ba')
+    f:close()
+    os.remove(path)
+    print('cleanup order ok')
+end
+
 -- vim: set et sw=4:
