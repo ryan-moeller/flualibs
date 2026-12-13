@@ -86,4 +86,32 @@ pthread.cleanup.push(select, '#', nil, 3, nil)
 assert(select(2, pthread.cleanup.pop(true)) == 3)
 print('cleanup arguments and status ok')
 
+-- once calls its function the first time only.
+do
+    local once = pthread.once.new()
+    local ok, a, b = once(function(x, y) return x + y, y end, 1, 2)
+    assert(ok and a == 3 and b == 2)
+    assert(select('#', once(error)) == 0)
+
+    assert(pthread.once.new()(error) == false)
+    ok = pthread.once.new()(function() end)
+    assert(ok)
+
+    -- From a coroutine, and one once inside another.
+    local outer, inner = pthread.once.new(), pthread.once.new()
+    coroutine.wrap(function()
+        local ok, ok2, v = outer(function()
+            return inner(function() return 'in' end)
+        end)
+        assert(ok and ok2 and v == 'in')
+
+        -- A nested call that runs nothing doesn't hide the outer one.
+        local ok, n = pthread.once.new()(function()
+            return select('#', inner(error))
+        end)
+        assert(ok and n == 0)
+    end)()
+    print('once ok')
+end
+
 -- vim: set et sw=4:

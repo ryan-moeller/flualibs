@@ -796,10 +796,15 @@ once_wrapper(void)
 	lua_State *L = pthread_getspecific(thread_state_key);
 	int status;
 
-	if (L != NULL) {
-		status = lua_pcall(L, lua_gettop(L) - 1, LUA_MULTRET, 0);
+	/* once, func[, args...] becomes once, status[, results...] */
+	status = lua_pcall(L, lua_gettop(L) - 2, LUA_MULTRET, 0);
+	/* lua_error() must not unwind through pthread_once(). */
+	if (lua_checkstack(L, 1)) {
 		lua_pushboolean(L, status == LUA_OK);
+		lua_insert(L, 2);
 	}
+	/* Tell the caller that this ran.  Nested calls set the key, so last. */
+	(void)pthread_setspecific(thread_state_key, NULL);
 }
 
 struct rconce {
@@ -857,18 +862,21 @@ static int
 l_pthread_once_call(lua_State *L)
 {
 	struct rconce *oncep;
-	int top, error, nresults;
+	int error;
 
 	oncep = checkcookie(L, 1, PTHREAD_ONCE_METATABLE);
+	luaL_checkany(L, 2);
 
-	top = lua_gettop(L);
+	if ((error = pthread_setspecific(thread_state_key, L)) != 0) {
+		return (fatal(L, "pthread_setspecific", error));
+	}
 	if ((error = pthread_once(&oncep->control, once_wrapper)) != 0) {
 		return (fail(L, error));
 	}
-	nresults = lua_gettop(L) - top;
-	assert(nresults > 0);
-	lua_insert(L, top + 1); /* move status to the front */
-	return (nresults);
+	if (pthread_getspecific(thread_state_key) != NULL) {
+		return (0);
+	}
+	return (lua_gettop(L) - 1);
 }
 
 static int
@@ -2382,10 +2390,6 @@ luaopen_pthread(lua_State *L)
 	lua_getglobal(L, "require");
 	lua_pushstring(L, "sys.cpuset");
 	lua_call(L, 1, 0);
-
-	if ((error = pthread_setspecific(thread_state_key, L)) != 0) {
-		return (fatal(L, "pthread_setspecific", error));
-	}
 
 	luaL_newmetatable(L, PTHREAD_METATABLE);
 	lua_pushvalue(L, -1);

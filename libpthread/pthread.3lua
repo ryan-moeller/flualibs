@@ -402,6 +402,7 @@ succeeded, otherwise
 Any results returned by
 .Fa func
 are returned after the status.
+Nothing is returned if a function had already been called.
 .It Dv cookie = once:cookie( )
 Obtain a cookie for this object.
 It can be used to retain a reference in another thread.
