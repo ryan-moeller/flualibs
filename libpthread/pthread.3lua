@@ -180,6 +180,8 @@ serializable types:
 .Vt function Pq with only serializable upvalues
 .El
 .Pp
+Functions can have themselves and one another as upvalues, nested up to 200
+deep.
 Functions that share an upvalue still share it when they are copied together.
 .Pp
 An upvalue that holds the globals table, as

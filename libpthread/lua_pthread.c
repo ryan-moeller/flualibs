@@ -54,10 +54,10 @@ isglobals(lua_State *L)
 	return (globals);
 }
 
-static inline bool copyfunction(lua_State *, lua_State *, int, int);
+static inline bool copyfunction(lua_State *, lua_State *, int, int, int);
 
 static inline bool
-copyvalue(lua_State *L, lua_State *l, int idx, int copiesidx)
+copyvalue(lua_State *L, lua_State *l, int idx, int copiesidx, int depth)
 {
 	switch (lua_type(L, idx)) {
 	case LUA_TNIL:
@@ -85,7 +85,7 @@ copyvalue(lua_State *L, lua_State *l, int idx, int copiesidx)
 		break;
 	}
 	case LUA_TFUNCTION:
-		return (copyfunction(L, l, idx, copiesidx));
+		return (copyfunction(L, l, idx, copiesidx, depth));
 	default:
 		return (false);
 	}
@@ -107,7 +107,7 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	/* Remember each copy by the address of its original. */
 	lua_newtable(l);
 	for (int end = idx + n; idx < end; idx++) {
-		if (!copyvalue(L, l, idx, copiesidx)) {
+		if (!copyvalue(L, l, idx, copiesidx, 0)) {
 			return (idx);
 		}
 	}
@@ -141,8 +141,11 @@ joinupvalue(lua_State *l, int lidx, int uv, int copiesidx, const void *id)
 	return (false);
 }
 
+/* Copying recurses, so stop where Lua would for nested C calls. */
+#define MAXCOPYDEPTH 200
+
 static inline bool
-copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
+copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx, int depth)
 {
 	luaL_Buffer b;
 	const void *func;
@@ -155,6 +158,11 @@ copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
 		return (true);
 	}
 	lua_pop(l, 1);
+
+	if (depth > MAXCOPYDEPTH || !lua_checkstack(L, LUA_MINSTACK) ||
+	    !lua_checkstack(l, LUA_MINSTACK)) {
+		return (false);
+	}
 
 	luaL_buffinit(L, &b);
 	lua_pushvalue(L, idx);
@@ -183,7 +191,8 @@ copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
 		if (isglobals(L)) {
 			/* The copy uses its state's globals. */
 			lua_rawgeti(l, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
-		} else if (!copyvalue(L, l, -1, copiesidx)) {
+		} else if (!copyvalue(L, l, lua_gettop(L), copiesidx,
+		    depth + 1)) {
 			return (false);
 		}
 		lua_pop(L, 1);

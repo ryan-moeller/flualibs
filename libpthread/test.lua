@@ -158,6 +158,33 @@ do
     print('shared upvalues ok')
 end
 
+-- Functions are copied along with the functions they use.
+do
+    local seven = function() return 7 end
+    local twice = function() return seven() * 2 end
+    local ok, a, b = assert(pthread.create(function()
+        return seven(), twice()
+    end)):join()
+    assert(ok and a == 7 and b == 14)
+
+    -- They can also use each other.
+    local even, odd
+    function even(n) return n == 0 or odd(n - 1) end
+    function odd(n) return n ~= 0 and even(n - 1) end
+    ok, a, b = assert(pthread.create(function()
+        return even(10), odd(10)
+    end)):join()
+    assert(ok and a == true and b == false)
+
+    -- A function that uses itself is still one function.
+    local function me() return me end
+    ok, a = assert(pthread.create(function(f)
+        return f() == f
+    end, me)):join()
+    assert(ok and a)
+    print('function upvalues ok')
+end
+
 -- A copied function finds its globals wherever _ENV is among its upvalues.
 do
     local prefix = 'n='
