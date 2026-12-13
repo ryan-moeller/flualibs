@@ -1,6 +1,7 @@
 DIRS+=	FLUA_CASPER
 FLUA_CASPER=	${LIBDIR}/flua/casper
 
+.include <bsd.own.mk>
 .include <bsd.dirs.mk>
 
 SUBDIR=	\

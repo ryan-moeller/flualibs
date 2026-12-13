@@ -1,6 +1,7 @@
 DIRS=	FLUA_NETLINK
 FLUA_NETLINK=	${LIBDIR}/flua/netlink
 
+.include <bsd.own.mk>
 .include <bsd.dirs.mk>
 
 SUBDIR=	\

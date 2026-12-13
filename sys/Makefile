@@ -1,6 +1,7 @@
 DIRS=	FLUA_SYS
 FLUA_SYS=	${LIBDIR}/flua/sys
 
+.include <bsd.own.mk>
 .include <bsd.dirs.mk>
 
 SUBDIR=	\
