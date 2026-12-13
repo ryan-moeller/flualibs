@@ -180,11 +180,9 @@ serializable types:
 .Vt function Pq with only serializable upvalues
 .El
 .Pp
-Closures with
+An upvalue that holds the globals table, as
 .Dv _ENV
-as an upvalue will receive the
-.Dv _ENV
-of the new thread.
+usually does, becomes the globals table of the receiving thread.
 .Pp
 The created thread is provided with a new Lua state in which to execute.
 Lua values are not shared between threads; threads that share resources must

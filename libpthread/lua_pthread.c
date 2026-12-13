@@ -15,7 +15,6 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include <lua.h>
 #include <lauxlib.h>
@@ -42,6 +41,17 @@ buffer_writer(lua_State *L __unused, const void *p, size_t sz, void *ud)
 {
 	luaL_addlstring(ud, p, sz);
 	return (0);
+}
+
+static inline bool
+isglobals(lua_State *L)
+{
+	bool globals;
+
+	lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
+	globals = lua_rawequal(L, -2, -1);
+	lua_pop(L, 1);
+	return (globals);
 }
 
 static int
@@ -101,14 +111,13 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 			lua_pop(L, 2);
 
 			lidx = lua_gettop(l);
-			for (int uv = 1;
-			    (name = lua_getupvalue(L, idx, uv)) != NULL; uv++) {
-				if (strcmp(name, "_ENV") == 0) {
-					/* leave _ENV table alone */
-					lua_pop(L, 1);
-					continue;
-				}
-				if (copyn(L, l, -1, 1) != 0) {
+			for (int uv = 1; lua_getupvalue(L, idx, uv) != NULL;
+			    uv++) {
+				if (isglobals(L)) {
+					/* The copy uses its state's globals. */
+					lua_rawgeti(l, LUA_REGISTRYINDEX,
+					    LUA_RIDX_GLOBALS);
+				} else if (copyn(L, l, -1, 1) != 0) {
 					return (idx);
 				}
 				lua_pop(L, 1);

@@ -135,6 +135,25 @@ do
     print('detach ok')
 end
 
+-- A copied function finds its globals wherever _ENV is among its upvalues.
+do
+    local prefix = 'n='
+    local ok, v = assert(pthread.create(function()
+        return prefix .. tostring(1)
+    end)):join()
+    assert(ok and v == 'n=1')
+
+    -- The globals table is recognized by value, not by name.
+    local G = _G
+    ok, v = assert(pthread.create(function() return G.tostring(2) end)):join()
+    assert(ok and v == '2')
+
+    -- A custom environment is a table like any other.
+    local f = load('return x', 'env', 't', {x = 1})
+    assert(not pcall(pthread.create, f))
+    print('function environments ok')
+end
+
 -- Cleanup handlers can have more arguments than fit in the initial stack.
 pthread.cleanup.push(select, '#', ('x'):rep(5000):byte(1, -1))
 assert(select(2, coroutine.wrap(pthread.cleanup.pop)(true)) == 5000)
