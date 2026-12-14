@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <sys/param.h>
 #include <libutil.h>
 #include <stdlib.h>
 
@@ -18,7 +19,11 @@ static int
 l_expand_number(lua_State *L)
 {
 	const char *buf;
+#if __FreeBSD_version >= 1500057
 	int64_t num;
+#else
+	uint64_t num;
+#endif
 
 	buf = luaL_checkstring(L, 1);
 
@@ -29,6 +34,7 @@ l_expand_number(lua_State *L)
 	return (1);
 }
 
+#if __FreeBSD_version >= 1500057
 static int
 l_expand_unsigned(lua_State *L)
 {
@@ -43,6 +49,7 @@ l_expand_unsigned(lua_State *L)
 	lua_pushinteger(L, num);
 	return (1);
 }
+#endif
 
 static int
 l_humanize_number(lua_State *L)
@@ -76,7 +83,9 @@ l_humanize_number(lua_State *L)
 
 static const struct luaL_Reg l_util_funcs[] = {
 	{"expand_number", l_expand_number},
+#if __FreeBSD_version >= 1500057
 	{"expand_unsigned", l_expand_unsigned},
+#endif
 	{"humanize_number", l_humanize_number},
 	{NULL, NULL}
 };

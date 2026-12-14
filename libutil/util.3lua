@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd March 3, 2026
+.Dd December 13, 2026
 .Dt UTIL 3lua
 .Os
 .Sh NAME
@@ -38,9 +38,15 @@ function calls.
 .It Dv num, errmsg, errcode = util.expand_number(str )
 Wraps
 .Xr expand_number 3 .
+Before
+.Fx 15.0 ,
+it is for unsigned quantities.
 .It Dv num, errmsg, errcode = util.expand_unsigned(str )
 Wraps
 .Fn expand_unsigned .
+Available on
+.Fx 15.0
+and later.
 .It Dv res = util.humanize_number(width , num , scale , flags )
 Wraps
 .Xr humanize_number 3 .
