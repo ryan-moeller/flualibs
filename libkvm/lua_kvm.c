@@ -276,7 +276,9 @@ l_pcpu_index(lua_State *L)
 	}
 	PTRFIELD(spinlocks);
 	INTSFIELD(cp_time, CPUSTATES);
+#if __FreeBSD_version < 1600000
 	PTRFIELD(device);
+#endif
 	PTRFIELD(netisr);
 	INTFIELD(vfs_freevnodes);
 	INTFIELD(domain);
