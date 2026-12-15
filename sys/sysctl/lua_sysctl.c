@@ -258,7 +258,7 @@ l_mib_value(lua_State *L)
 			lua_pushinteger(L, *(uint64_t *)p);
 			break;
 		case CTLTYPE_STRING:
-			lua_pushlstring(L, p, size - 1);
+			lua_pushlstring(L, p, size);
 			break;
 		case CTLTYPE_OPAQUE:
 			lua_pushlstring(L, p, size);
