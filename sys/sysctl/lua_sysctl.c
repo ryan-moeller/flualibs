@@ -258,7 +258,7 @@ l_mib_value(lua_State *L)
 			lua_pushinteger(L, *(uint64_t *)p);
 			break;
 		case CTLTYPE_STRING:
-			if (size > 0 && *(char *)p + size - 1 == '\0') {
+			if (size > 0 && ((const char *)p)[size - 1] == '\0') {
 				lua_pushlstring(L, p, size - 1);
 			} else {
 				lua_pushlstring(L, p, size);
