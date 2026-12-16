@@ -7,3 +7,23 @@ end
 for mib in sysctl.sysctl('kstat.zfs'):iter() do
 	print(mib:name(), mib:value())
 end
+
+local ostype = sysctl.sysctl('kern.ostype')
+assert(ostype:value() == 'FreeBSD')
+assert(ostype:value({}) == 'FreeBSD')
+assert(ostype:value({raw=false}) == 'FreeBSD')
+assert(ostype:value({raw=true}) == 'FreeBSD\0')
+
+local osreldate = sysctl.sysctl('kern.osreldate')
+assert(osreldate:value({raw=true}) == string.pack('i', osreldate:value()))
+assert(not pcall(osreldate.value, osreldate, 1024, {raw=true}))
+assert(not pcall(osreldate.value, osreldate, {}, {raw=true}))
+
+-- Only change the hostname when it is private to a jail.
+if sysctl.sysctl('security.jail.jailed'):value() == 1 then
+	local hostname = sysctl.sysctl('kern.hostname')
+	hostname:value('cooked')
+	assert(hostname:value() == 'cooked')
+	hostname:value('raw', {raw=true})
+	assert(hostname:value() == 'raw')
+end

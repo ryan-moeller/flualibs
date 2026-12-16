@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd December 25, 2025
+.Dd December 16, 2026
 .Dt SYS.SYSCTL 3lua
 .Os
 .Sh NAME
@@ -22,8 +22,8 @@ sysctl = require('sys.sysctl')
 .It Dv name, err, code = mib:name( )
 .It Dv kind, format_or_err, code = mib:format( )
 .It Dv description, err, code = mib:description( )
-.It Dv value, err, code = mib:value( )
-.It Dv _, err, code = mib:value(value )
+.It Dv value, err, code = mib:value([options ] )
+.It Dv _, err, code = mib:value(value , [options ] )
 .It Dv for descendant in mib:iter( ) do ... end
 .It Dv for descendant in mib:iter_noskip( ) do ... end
 .El
@@ -48,13 +48,27 @@ Get the kind and format of a MIB as an integer and a string, respectively.
 Get the description of a MIB as a string, or
 .Dv nil
 if a description does not exist.
-.It Dv value, err, code = mib:value( )
+.It Dv value, err, code = mib:value([options ] )
 Get the value of a MIB as either a string or an integer, depending on the kind
 of the sysctl MIB.
-.It Dv _, err, code, mib:value(value )
+A trailing NUL byte is removed from a string value.
+.It Dv _, err, code = mib:value(value , [options ] )
 Set a new value for a MIB.
 The value must be either a string or an integer, according to the kind of the
 sysctl MIB.
+A NUL byte is appended to a string value.
+.Pp
+The
+.Fa options
+table may contain the following field:
+.Bl -tag -width raw
+.It Va raw
+If true, do not convert the value.
+When getting, the value is a string holding exactly the bytes returned by the
+kernel, whatever the kind of the MIB.
+When setting, the value must be a string, and exactly its bytes are passed to
+the kernel.
+.El
 .It Dv for descendant in mib:iter( ) do ... end
 Iterate all descendants of a node MIB, except those flagged with
 .Dv CTLFLAG_SKIP .

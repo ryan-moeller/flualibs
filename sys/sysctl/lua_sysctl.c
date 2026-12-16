@@ -189,15 +189,25 @@ l_mib_value(lua_State *L)
 	struct mib *mib;
 	void *p;
 	size_t size;
-	int argc, ctltype, error;
+	int argc, ctltype, error, optidx;
+	bool get, raw = false;
 
 	argc = lua_gettop(L);
 	mib = luaL_checkudata(L, 1, MIB_METATABLE);
+	/* A table is never a value, so it can only be the options. */
+	get = argc == 1 || (argc == 2 && lua_istable(L, 2));
+	optidx = get ? 2 : 3;
+	if (!lua_isnoneornil(L, optidx)) {
+		luaL_checktype(L, optidx, LUA_TTABLE);
+		lua_getfield(L, optidx, "raw");
+		raw = lua_toboolean(L, -1);
+		lua_pop(L, 1);
+	}
 	if (mib->format == NULL) {
 		(void)l_mib_format(L);
 	}
 	ctltype = mib->kind & CTLTYPE;
-	if (argc == 1) {
+	if (get) {
 		if (ctltype == CTLTYPE_NODE) {
 			lua_pushnil(L);
 			return (1);
@@ -219,6 +229,11 @@ l_mib_value(lua_State *L)
 			if ((p = malloc(size)) == NULL) {
 				return (fatal(L, "malloc", ENOMEM));
 			}
+		}
+		if (raw) {
+			lua_pushlstring(L, p, size);
+			free(p);
+			return (1);
 		}
 		switch (ctltype) {
 		case CTLTYPE_INT:
@@ -276,7 +291,12 @@ l_mib_value(lua_State *L)
 	if (ctltype == CTLTYPE_NODE) {
 		return (0);
 	}
-	switch (ctltype) {
+	if (raw) {
+		/* A number would be converted to its decimal digits. */
+		luaL_checktype(L, 2, LUA_TSTRING);
+	}
+	/* Raw values are passed through like opaque ones. */
+	switch (raw ? CTLTYPE_OPAQUE : ctltype) {
 	case CTLTYPE_INT: {
 		int value = luaL_checkinteger(L, 2);
 		error = sysctl(mib->oid, mib->oidlen, NULL, NULL, &value,
