@@ -1,4 +1,4 @@
-name: "FreeBSD 15.1"
+name: "FreeBSD 15.2"
 
 on:
   push:
@@ -9,12 +9,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    name: test on FreeBSD 15.1
+    name: test on FreeBSD 15.2
     steps:
       - uses: actions/checkout@v6
       - uses: vmactions/freebsd-vm@v1
         with:
-          release: "15.1"
+          release: "15.2"
           cache-after-prepare: true
           prepare: |
             pkg install -y \
