@@ -1,5 +1,9 @@
 local pthread = require('pthread')
 
+-- The main thread has a cleanup stack, too.
+pthread.cleanup.push(function() end)
+assert(pthread.cleanup.pop(false))
+
 local rendezvous = pthread.rendezvous.new()
 local rcookie = rendezvous:cookie()
 

@@ -2368,6 +2368,13 @@ luaopen_pthread(lua_State *L)
 {
 	int error;
 
+	/* A thread made by pthread.create() already has a cleanup stack. */
+	getcleanupstack(L);
+	if (lua_isnil(L, -1)) {
+		initcleanupstack(L);
+	}
+	lua_pop(L, 1);
+
 	/* Load cpuset module for its metatable. */
 	lua_getglobal(L, "require");
 	lua_pushstring(L, "sys.cpuset");
