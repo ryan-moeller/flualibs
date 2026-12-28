@@ -1816,7 +1816,7 @@ l_pthread_sigqueue(lua_State *L)
 static int
 l_pthread_cleanup_pop(lua_State *L)
 {
-	int idx, len, status;
+	int idx, len;
 	bool execute;
 
 	execute = lua_toboolean(L, 1);
@@ -1825,15 +1825,18 @@ l_pthread_cleanup_pop(lua_State *L)
 	idx = lua_gettop(L);
 	tpop(L, idx);
 	lua_remove(L, idx);
-	if (execute) {
-		len = tunpack(L, -1);
-		status = lua_pcall(L, len - 1, LUA_MULTRET, 0);
-		lua_pushboolean(L, status == LUA_OK);
-		lua_insert(L, idx);
-	} else {
-		lua_pushboolean(L, true);
+	lua_pushboolean(L, true);
+	lua_insert(L, idx);
+	if (!execute) {
+		lua_settop(L, idx);
+		return (1);
 	}
-	return (lua_gettop(L) - idx);
+	len = tunpack(L, -1);
+	if (lua_pcall(L, len - 1, LUA_MULTRET, 0) != LUA_OK) {
+		lua_pushboolean(L, false);
+		lua_replace(L, idx);
+	}
+	return (lua_gettop(L) - idx + 1);
 }
 
 static int

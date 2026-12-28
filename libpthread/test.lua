@@ -71,4 +71,14 @@ do
     print('cleanup order ok')
 end
 
+-- The status comes before the results of a cleanup handler.
+do
+    pthread.cleanup.push(function(...) return ... end, 1, 2)
+    local ok, one, two = pthread.cleanup.pop(true)
+    assert(ok == true and one == 1 and two == 2)
+    pthread.cleanup.push(error, 'failed', 0)
+    local ok, err = pthread.cleanup.pop(true)
+    assert(ok == false and err == 'failed')
+end
+
 -- vim: set et sw=4:
