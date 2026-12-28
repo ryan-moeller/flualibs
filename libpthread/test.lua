@@ -71,6 +71,10 @@ do
     print('cleanup order ok')
 end
 
+-- Cleanup handlers can have more arguments than fit in the initial stack.
+pthread.cleanup.push(select, '#', ('x'):rep(5000):byte(1, -1))
+assert(select(2, coroutine.wrap(pthread.cleanup.pop)(true)) == 5000)
+
 -- The status comes before the results of a cleanup handler.
 do
     pthread.cleanup.push(function(...) return ... end, 1, 2)

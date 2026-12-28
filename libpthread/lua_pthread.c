@@ -319,22 +319,47 @@ initcleanupstack(lua_State *L)
 	lua_rawsetp(L, LUA_REGISTRYINDEX, getcleanupstack);
 }
 
+static int
+callcleanup(lua_State *L)
+{
+	int len;
+
+	len = tunpack(L, 1);
+	lua_call(L, len - 1, 0);
+	return (0);
+}
+
+/*
+ * Run the pthread.cleanup handlers, last pushed first, as pthread_exit(3) and
+ * cancellation do.  The stack below them is left alone (it may hold results).
+ */
+static void
+runcleanups(lua_State *L)
+{
+	int idx, n;
+
+	if (!lua_checkstack(L, 3)) {
+		return;
+	}
+	getcleanupstack(L);
+	idx = lua_gettop(L);
+	n = luaL_len(L, idx);
+	for (int i = n; i >= 1; i--) {
+		/* Unpacking can fail, so do it in the protected call. */
+		lua_pushcfunction(L, callcleanup);
+		lua_rawgeti(L, idx, i);
+		lua_pcall(L, 1, 0, 0);
+		lua_settop(L, idx);
+	}
+	lua_settop(L, idx - 1);
+}
+
 static void
 thread_cleanup(void *arg)
 {
 	lua_State *L = arg;
-	int idx, n;
 
-	getcleanupstack(L);
-	idx = lua_gettop(L);
-	n = luaL_len(L, -1);
-	for (int i = n; i >= 1; i--) {
-		int len;
-
-		lua_rawgeti(L, idx, i);
-		len = tunpack(L, -1);
-		lua_pcall(L, len - 1, 0, 0);
-	}
+	runcleanups(L);
 	lua_close(L);
 }
 

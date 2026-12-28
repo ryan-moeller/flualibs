@@ -295,6 +295,7 @@ tunpack(lua_State *L, int idx)
 	lua_geti(L, idx, 0);
 	len = lua_tointeger(L, -1);
 	lua_pop(L, 1);
+	luaL_checkstack(L, len, "too many values");
 	for (int i = 1; i <= len; i++) {
 		lua_rawgeti(L, idx, i);
 	}
