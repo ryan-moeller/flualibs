@@ -675,14 +675,16 @@ are present only when the system headers define them.
 The constants for newer link attributes depend on the release the module
 was built on, by
 .Dv __FreeBSD_version :
-.Dv RTEXT_FILTER_VF
-needs 1600020,
 .Dv IFLAF_GROUP
 needs 1600021, and
-.Dv IFLA_FREEBSD_VF
+.Dv RTEXT_FILTER_VF ,
+.Dv IFLA_FREEBSD_VF ,
 and the
 .Dv IFLAF_VF*
 constants need 1600024.
+On
+.Fx 15
+they all need 1501507.
 .Sh EXAMPLES
 Join the link notification group:
 .Bd -literal -offset indent

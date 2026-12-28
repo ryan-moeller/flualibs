@@ -14,13 +14,13 @@
 
 int luaopen_netlink_netlink_route(lua_State *);
 
-#if __FreeBSD_version >= 1600020
-#define HAVE_RTEXT_FILTER_VF
-#endif
-#if __FreeBSD_version >= 1600021
+#if __FreeBSD_version >= 1600021 || \
+    (__FreeBSD_version >= 1501507 && __FreeBSD_version < 1600000)
 #define HAVE_IFLAF_GROUP
 #endif
-#if __FreeBSD_version >= 1600024
+#if __FreeBSD_version >= 1600024 || \
+    (__FreeBSD_version >= 1501507 && __FreeBSD_version < 1600000)
+#define HAVE_RTEXT_FILTER_VF
 #define HAVE_IFLAF_VF
 #endif
 

@@ -134,13 +134,15 @@ Missing values are nil.
 Some fields need newer system headers, by
 .Dv __FreeBSD_version :
 .Va rta_expire
-of a multipath next hop needs 1600013,
-.Va ifla_num_vf
-1600020,
+of a multipath next hop needs 1600013, or 1500507 on
+.Fx 15 ;
 .Va iflaf_groups
-1600021, and
+needs 1600021, and
+.Va ifla_num_vf
+and
 .Va iflaf_vf_status
-1600024.
+need 1600024, or 1501507 for all three on
+.Fx 15 .
 .Pp
 .Va rta_pref_src
 and
