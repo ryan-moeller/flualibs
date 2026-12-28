@@ -81,4 +81,9 @@ do
     assert(ok == false and err == 'failed')
 end
 
+-- A cleanup handler gets all of its arguments, nils included.
+pthread.cleanup.push(select, '#', nil, 3, nil)
+assert(select(2, pthread.cleanup.pop(true)) == 3)
+print('cleanup arguments and status ok')
+
 -- vim: set et sw=4:

@@ -281,6 +281,9 @@ tpack(lua_State *L, int n)
 		}
 		lua_settop(L, idx);
 	}
+	/* The count is at index 0, so that trailing nils are kept. */
+	lua_pushinteger(L, n);
+	lua_rawseti(L, -2, 0);
 }
 
 static inline int
@@ -289,7 +292,9 @@ tunpack(lua_State *L, int idx)
 	int len;
 
 	idx = lua_absindex(L, idx);
-	len = luaL_len(L, idx);
+	lua_geti(L, idx, 0);
+	len = lua_tointeger(L, -1);
+	lua_pop(L, 1);
 	for (int i = 1; i <= len; i++) {
 		lua_rawgeti(L, idx, i);
 	}
