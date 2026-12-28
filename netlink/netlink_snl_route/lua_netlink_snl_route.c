@@ -62,14 +62,10 @@ pushparray(lua_State *L, uint32_t count, void **items, push_item_f *push)
 #if __FreeBSD_version >= 1600013
 #define HAVE_MPATH_NH_EXPIRE
 #endif
-#if __FreeBSD_version >= 1600020
+#if __FreeBSD_version >= 1502000
 #define HAVE_IFLA_NUM_VF
-#endif
-#if __FreeBSD_version >= 1600021
 #define HAVE_PARRAY
 #define HAVE_IFLAF_GROUP
-#endif
-#if __FreeBSD_version >= 1600024
 #define HAVE_IFLAF_VF
 #endif
 
