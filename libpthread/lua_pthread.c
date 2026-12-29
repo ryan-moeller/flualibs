@@ -632,6 +632,10 @@ l_pthread_exit(lua_State *L)
 {
 	lua_pushboolean(L, true);
 	lua_insert(L, 1);
+	if (pthread_main_np() == 1) {
+		/* Other threads do this in thread_cleanup(). */
+		runcleanups(L);
+	}
 	pthread_exit(L);
 }
 

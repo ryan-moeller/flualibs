@@ -593,8 +593,11 @@ Emulates
 The provided
 .Fa func
 and any arguments following are pushed to a table in the thread's Lua registry.
-If the thread is canceled, the cleanup handler iterates the cleanup stack to
-invoke each handler, the most recently pushed first.
+If the thread is canceled or calls
+.Fn pthread.exit ,
+the handlers still on the cleanup stack are invoked, the most recently pushed
+first.
+If the main thread is canceled, its handlers are not invoked.
 .Pp
 It is the responsibility of the user to match each
 .Fn pthread.cleanup.push

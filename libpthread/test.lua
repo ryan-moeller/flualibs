@@ -207,18 +207,23 @@ do
     print('once ok')
 end
 
--- Joining the main thread closes its state, too.  This ends the test.
+-- The main thread's cleanup handlers run when it exits, and joining it closes
+-- its state, too.  This ends the test.
 do
+    local self = pthread.self()
+    local cleaned = os.tmpname()
+    pthread.cleanup.push(os.remove, cleaned)
     local marker = os.tmpname()
     keep = setmetatable({}, {__gc = function()
         os.remove(marker)
     end})
-    assert(pthread.create(function(cookie, marker)
+    assert(pthread.create(function(cookie, cleaned, marker)
         local ok, v = require('pthread').retain(cookie):join()
-        ok = ok and v == 'x' and not io.open(marker)
+        ok = ok and v == 'x'
+        ok = ok and not io.open(cleaned) and not io.open(marker)
         print('main thread', ok and 'ok' or 'failed')
         os.exit(ok)
-    end, pthread.self():cookie(), marker))
+    end, self:cookie(), cleaned, marker))
     pthread.exit('x')
 end
 
