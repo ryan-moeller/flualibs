@@ -128,17 +128,8 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 
 struct rcthread {
 	pthread_t thread;
-	lua_State *L;		/* NULL if not made by pthread.create() */
 	atomic_refcount refs;
 };
-
-static void
-releasethread(struct rcthread *threadp)
-{
-	if (refcount_release(&threadp->refs)) {
-		free(threadp);
-	}
-}
 
 static inline int
 checkattr(lua_State *L, int idx, pthread_attr_t *attr)
@@ -371,22 +362,20 @@ runcleanups(lua_State *L)
 static void
 thread_cleanup(void *arg)
 {
-	struct rcthread *threadp = arg;
+	lua_State *L = arg;
 
-	runcleanups(threadp->L);
-	lua_close(threadp->L);
-	releasethread(threadp);
+	runcleanups(L);
+	lua_close(L);
 }
 
 static void *
 thread_wrapper(void *arg)
 {
-	struct rcthread *threadp = arg;
-	lua_State *L = threadp->L;
+	lua_State *L = arg;
 	int nargs = lua_gettop(L) - 1;
 
 	initcleanupstack(L);
-	pthread_cleanup_push(thread_cleanup, threadp);
+	pthread_cleanup_push(thread_cleanup, L);
 	/* The results may fill the stack, so the status goes in first. */
 	lua_pushboolean(L, true);
 	lua_insert(L, 1);
@@ -395,7 +384,6 @@ thread_wrapper(void *arg)
 		lua_replace(L, 1);
 	}
 	pthread_cleanup_pop(0);
-	releasethread(threadp);
 	return (L);
 }
 
@@ -453,11 +441,7 @@ l_pthread_create(lua_State *L)
 		attr_destroy(L, &attr);
 		return (fatal(L, "malloc", ENOMEM));
 	}
-	threadp->L = l;
-	/* One reference for the handle, one for the thread itself. */
-	refcount_init(&threadp->refs, 2);
-	error = pthread_create(&threadp->thread, &attr, thread_wrapper,
-	    threadp);
+	error = pthread_create(&threadp->thread, &attr, thread_wrapper, l);
 	if (error != 0) {
 		lua_close(l);
 		free(threadp);
@@ -465,6 +449,7 @@ l_pthread_create(lua_State *L)
 		return (fail(L, error));
 	}
 	attr_destroy(L, &attr);
+	refcount_init(&threadp->refs, 1);
 	return (new(L, threadp, PTHREAD_METATABLE));
 }
 
@@ -521,7 +506,9 @@ l_pthread_gc(lua_State *L)
 
 	threadp = checkcookie(L, 1, PTHREAD_METATABLE);
 
-	releasethread(threadp);
+	if (refcount_release(&threadp->refs)) {
+		free(threadp);
+	}
 	return (0);
 }
 
@@ -905,7 +892,6 @@ l_pthread_self(lua_State *L)
 		return (fatal(L, "malloc", ENOMEM));
 	}
 	threadp->thread = pthread_self();
-	threadp->L = NULL;
 	refcount_init(&threadp->refs, 1);
 	return (new(L, threadp, PTHREAD_METATABLE));
 }
