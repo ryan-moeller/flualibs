@@ -49,6 +49,11 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	int Ltop __unused = lua_gettop(L);
 	int ltop __unused = lua_gettop(l);
 
+	if (!lua_checkstack(L, LUA_MINSTACK) ||
+	    !lua_checkstack(l, n + LUA_MINSTACK)) {
+		return (idx);
+	}
+
 	for (int end = idx + n; idx < end; idx++) {
 		switch (lua_type(L, idx)) {
 		case LUA_TNIL:

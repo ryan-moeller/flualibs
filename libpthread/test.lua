@@ -90,6 +90,13 @@ pthread.cleanup.push(select, '#', nil, 3, nil)
 assert(select(2, pthread.cleanup.pop(true)) == 3)
 print('cleanup arguments and status ok')
 
+-- Threads take and return more values than fit in the initial stack.
+do
+    local t = assert(pthread.create(function(...) return ... end,
+        table.unpack({}, 1, 1000)))
+    assert(select('#', t:join()) == 1001)
+end
+
 -- once calls its function the first time only.
 do
     local once = pthread.once.new()
