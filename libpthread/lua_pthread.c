@@ -456,6 +456,33 @@ l_pthread_create(lua_State *L)
 	return (new(L, threadp, PTHREAD_METATABLE));
 }
 
+/*
+ * Return the results of an ended thread, which are the stack of the state it
+ * ended with.  reap says whether to close the state.
+ */
+static int
+threadresults(lua_State *L, void *result, bool reap)
+{
+	lua_State *l = result;
+	int nresults, error;
+
+	if (result == PTHREAD_CANCELED) {
+		lua_pushboolean(L, false);
+		lua_pushstring(L, "canceled");
+		return (2);
+	}
+	nresults = lua_gettop(l);
+	error = copyn(l, L, 1, nresults);
+	if (reap) {
+		lua_close(l);
+	}
+	if (error != 0) {
+		return (luaL_error(L,
+		    "thread returned a non-serializable value"));
+	}
+	return (nresults);
+}
+
 static int
 l_pthread_retain(lua_State *L)
 {
@@ -541,27 +568,14 @@ l_pthread_join(lua_State *L)
 {
 	struct rcthread *threadp;
 	void *result;
-	lua_State *l;
-	int error, nresults;
+	int error;
 
 	threadp = checkcookie(L, 1, PTHREAD_METATABLE);
 
 	if ((error = pthread_join(threadp->thread, &result)) != 0) {
 		return (fail(L, error));
 	}
-	if (result == PTHREAD_CANCELED) {
-		lua_pushboolean(L, false);
-		lua_pushstring(L, "canceled");
-		return (2);
-	}
-	l = result;
-	if ((nresults = lua_gettop(l)) > 0 && copyn(l, L, 1, nresults) != 0) {
-		lua_close(l);
-		return (luaL_error(L,
-		    "thread returned a non-serializable value"));
-	}
-	lua_close(l);
-	return (nresults);
+	return (threadresults(L, result, true));
 }
 
 static int
@@ -709,25 +723,14 @@ l_pthread_peekjoin_np(lua_State *L)
 {
 	struct rcthread *threadp;
 	void *result;
-	lua_State *l;
-	int error, nresults;
+	int error;
 
 	threadp = checkcookie(L, 1, PTHREAD_METATABLE);
 
 	if ((error = pthread_peekjoin_np(threadp->thread, &result)) != 0) {
 		return (fail(L, error));
 	}
-	if (result == PTHREAD_CANCELED) {
-		lua_pushboolean(L, false);
-		lua_pushstring(L, "canceled");
-		return (2);
-	}
-	l = result;
-	if ((nresults = lua_gettop(l)) > 0 && copyn(l, L, 1, nresults) != 0) {
-		return (luaL_error(L,
-		    "thread returned a non-serializable value"));
-	}
-	return (nresults);
+	return (threadresults(L, result, false));
 }
 
 static int
@@ -750,8 +753,7 @@ l_pthread_timedjoin_np(lua_State *L)
 	struct timespec abstime;
 	struct rcthread *threadp;
 	void *result;
-	lua_State *l;
-	int error, nresults;
+	int error;
 
 	threadp = checkcookie(L, 1, PTHREAD_METATABLE);
 	abstime.tv_sec = luaL_checkinteger(L, 2);
@@ -761,19 +763,7 @@ l_pthread_timedjoin_np(lua_State *L)
 	    != 0) {
 		return (fail(L, error));
 	}
-	if (result == PTHREAD_CANCELED) {
-		lua_pushboolean(L, false);
-		lua_pushstring(L, "canceled");
-		return (2);
-	}
-	l = result;
-	if ((nresults = lua_gettop(l)) > 0 && copyn(l, L, 1, nresults) != 0) {
-		lua_close(l);
-		return (luaL_error(L,
-		    "thread returned a non-serializable value"));
-	}
-	lua_close(l);
-	return (nresults);
+	return (threadresults(L, result, true));
 }
 
 static int
