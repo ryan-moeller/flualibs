@@ -368,27 +368,7 @@ thread_cleanup(void *arg)
 	lua_close(L);
 }
 
-/*
- * XXX: Implementation details...
- *
- * libthr has weak aliases for these symbols which don't require push and pop to
- * appear in the same lexical scope.
- */
-#undef pthread_cleanup_push
-#undef pthread_cleanup_pop
-extern void pthread_cleanup_push(void (*)(void *), void *);
-extern void pthread_cleanup_pop(int);
-
-static __dead2 int
-thread_kfunction(lua_State *L, int status, lua_KContext ctx __unused)
-{
-	pthread_cleanup_pop(0);
-	lua_pushboolean(L, status == LUA_OK || status == LUA_YIELD);
-	lua_insert(L, 1);
-	pthread_exit(L);
-}
-
-static __dead2 void *
+static void *
 thread_wrapper(void *arg)
 {
 	lua_State *L = arg;
@@ -396,8 +376,15 @@ thread_wrapper(void *arg)
 
 	initcleanupstack(L);
 	pthread_cleanup_push(thread_cleanup, L);
-	thread_kfunction(L, lua_pcallk(L, nargs, LUA_MULTRET, 0, 0,
-	    thread_kfunction), 0);
+	/* The results may fill the stack, so the status goes in first. */
+	lua_pushboolean(L, true);
+	lua_insert(L, 1);
+	if (lua_pcall(L, nargs, LUA_MULTRET, 0) != LUA_OK) {
+		lua_pushboolean(L, false);
+		lua_replace(L, 1);
+	}
+	pthread_cleanup_pop(0);
+	return (L);
 }
 
 static inline void
