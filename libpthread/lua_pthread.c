@@ -140,18 +140,6 @@ releasethread(struct rcthread *threadp)
 	}
 }
 
-/* The calling thread's rcthread, or NULL if pthread.create() didn't make it. */
-static struct rcthread *
-selfthread(lua_State *L)
-{
-	struct rcthread *threadp;
-
-	lua_rawgetp(L, LUA_REGISTRYINDEX, selfthread);
-	threadp = lua_touserdata(L, -1);
-	lua_pop(L, 1);
-	return (threadp);
-}
-
 static inline int
 checkattr(lua_State *L, int idx, pthread_attr_t *attr)
 {
@@ -398,8 +386,6 @@ thread_wrapper(void *arg)
 	int nargs = lua_gettop(L) - 1;
 
 	initcleanupstack(L);
-	lua_pushlightuserdata(L, threadp);
-	lua_rawsetp(L, LUA_REGISTRYINDEX, selfthread);
 	pthread_cleanup_push(thread_cleanup, threadp);
 	/* The results may fill the stack, so the status goes in first. */
 	lua_pushboolean(L, true);
@@ -915,10 +901,6 @@ l_pthread_self(lua_State *L)
 {
 	struct rcthread *threadp;
 
-	if ((threadp = selfthread(L)) != NULL) {
-		refcount_retain(&threadp->refs);
-		return (new(L, threadp, PTHREAD_METATABLE));
-	}
 	if ((threadp = malloc(sizeof(*threadp))) == NULL) {
 		return (fatal(L, "malloc", ENOMEM));
 	}
