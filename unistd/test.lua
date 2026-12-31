@@ -1,9 +1,15 @@
--- Expects stdin and stdout to be files, e.g. flua test.lua </COPYRIGHT >/tmp/f
 local limits = require('sys.limits')
 local unistd = require('unistd')
 local copy_file_range = unistd.copy_file_range
 
-assert(copy_file_range(io.stdin, nil, io.stdout, nil, limits.SSIZE_MAX, 0))
+do
+	local from <close> = assert(io.open('/COPYRIGHT'))
+	local to <close> = assert(io.tmpfile())
+	local len = assert(copy_file_range(from, 0, to, 0, limits.SSIZE_MAX, 0))
+	local text = from:read('a')
+	assert(len == #text)
+	assert(to:read('a') == text)
+end
 
 -- exec*: run each in a child, read what it prints
 local function exec(fn)
