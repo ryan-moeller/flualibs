@@ -71,6 +71,16 @@ do
     print('cleanup order ok')
 end
 
+-- pthread.self() and pthread.create() return handles to the same record.
+do
+    local t = assert(pthread.create(function()
+        return require('pthread').self():cookie()
+    end))
+    local ok, cookie = t:join()
+    assert(ok and cookie == t:cookie())
+    print('self ok')
+end
+
 -- Cleanup handlers can have more arguments than fit in the initial stack.
 pthread.cleanup.push(select, '#', ('x'):rep(5000):byte(1, -1))
 assert(select(2, coroutine.wrap(pthread.cleanup.pop)(true)) == 5000)

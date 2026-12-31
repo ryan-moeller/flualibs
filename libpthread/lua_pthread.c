@@ -144,6 +144,22 @@ mainthread(lua_State *L)
 	return (l);
 }
 
+static inline void
+releasethread(struct rcthread *threadp)
+{
+	if (refcount_release(&threadp->refs)) {
+		free(threadp);
+	}
+}
+
+static void
+endthread(void *arg)
+{
+	struct rcthread *threadp = arg;
+
+	releasethread(threadp);
+}
+
 static inline int
 checkattr(lua_State *L, int idx, pthread_attr_t *attr)
 {
@@ -383,10 +399,16 @@ thread_cleanup(void *arg)
 static void *
 thread_wrapper(void *arg)
 {
-	lua_State *L = arg;
+	struct rcthread *threadp = arg;
+	lua_State *L = threadp->state;
 	int nargs = lua_gettop(L) - 1;
 
+	/* For pthread.self(). */
+	lua_pushlightuserdata(L, threadp);
+	lua_rawsetp(L, LUA_REGISTRYINDEX, thread_wrapper);
+
 	initcleanupstack(L);
+	pthread_cleanup_push(endthread, threadp);
 	pthread_cleanup_push(thread_cleanup, L);
 	/* The results may fill the stack, so the status goes in first. */
 	lua_pushboolean(L, true);
@@ -396,6 +418,7 @@ thread_wrapper(void *arg)
 		lua_replace(L, 1);
 	}
 	pthread_cleanup_pop(0);
+	pthread_cleanup_pop(1);
 	return (L);
 }
 
@@ -454,7 +477,10 @@ l_pthread_create(lua_State *L)
 		return (fatal(L, "malloc", ENOMEM));
 	}
 	threadp->state = l;
-	error = pthread_create(&threadp->thread, &attr, thread_wrapper, l);
+	/* One for the handle and one for the thread. */
+	refcount_init(&threadp->refs, 2);
+	error = pthread_create(&threadp->thread, &attr, thread_wrapper,
+	    threadp);
 	if (error != 0) {
 		lua_close(l);
 		free(threadp);
@@ -462,7 +488,6 @@ l_pthread_create(lua_State *L)
 		return (fail(L, error));
 	}
 	attr_destroy(L, &attr);
-	refcount_init(&threadp->refs, 1);
 	return (new(L, threadp, PTHREAD_METATABLE));
 }
 
@@ -522,9 +547,7 @@ l_pthread_gc(lua_State *L)
 
 	threadp = checkcookie(L, 1, PTHREAD_METATABLE);
 
-	if (refcount_release(&threadp->refs)) {
-		free(threadp);
-	}
+	releasethread(threadp);
 	return (0);
 }
 
@@ -904,6 +927,13 @@ l_pthread_self(lua_State *L)
 {
 	struct rcthread *threadp;
 
+	lua_rawgetp(L, LUA_REGISTRYINDEX, thread_wrapper);
+	if ((threadp = lua_touserdata(L, -1)) != NULL) {
+		refcount_retain(&threadp->refs);
+		return (new(L, threadp, PTHREAD_METATABLE));
+	}
+
+	/* This thread was not made by pthread.create(). */
 	if ((threadp = malloc(sizeof(*threadp))) == NULL) {
 		return (fatal(L, "malloc", ENOMEM));
 	}
