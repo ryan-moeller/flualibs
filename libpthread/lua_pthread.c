@@ -159,9 +159,15 @@ mainthread(lua_State *L)
 static inline void
 closestate(struct rcthread *threadp)
 {
+	int cancelstate;
+
 	/* Already closed if an old handle's thread ID was reused. */
 	if (threadp->state != NULL) {
+		/* A __gc metamethod may reach a cancellation point. */
+		(void)pthread_setcancelstate(PTHREAD_CANCEL_DISABLE,
+		    &cancelstate);
 		lua_close(threadp->state);
+		(void)pthread_setcancelstate(cancelstate, NULL);
 		threadp->state = NULL;
 	}
 }

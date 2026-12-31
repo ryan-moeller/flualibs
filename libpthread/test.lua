@@ -118,6 +118,20 @@ do
     path = os.tmpname()
     assert(pthread.create(body, path, true))
     assert(removed(path))
+
+    -- A thread that is canceled while it closes its state still finishes.
+    path = os.tmpname()
+    assert(pthread.create(function(path)
+        local pthread = require('pthread')
+        local self = pthread.self()
+        keep = setmetatable({}, {__gc = function()
+            self:cancel()
+            pthread.testcancel()
+            os.remove(path)
+        end})
+        assert(self:detach())
+    end, path))
+    assert(removed(path))
     print('detach ok')
 end
 
