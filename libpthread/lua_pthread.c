@@ -128,8 +128,21 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 
 struct rcthread {
 	pthread_t thread;
+	lua_State *state;
 	atomic_refcount refs;
 };
+
+/* L may be a coroutine, which can be collected before the thread ends. */
+static lua_State *
+mainthread(lua_State *L)
+{
+	lua_State *l;
+
+	lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_MAINTHREAD);
+	l = lua_tothread(L, -1);
+	lua_pop(L, 1);
+	return (l);
+}
 
 static inline int
 checkattr(lua_State *L, int idx, pthread_attr_t *attr)
@@ -365,7 +378,6 @@ thread_cleanup(void *arg)
 	lua_State *L = arg;
 
 	runcleanups(L);
-	lua_close(L);
 }
 
 static void *
@@ -441,6 +453,7 @@ l_pthread_create(lua_State *L)
 		attr_destroy(L, &attr);
 		return (fatal(L, "malloc", ENOMEM));
 	}
+	threadp->state = l;
 	error = pthread_create(&threadp->thread, &attr, thread_wrapper, l);
 	if (error != 0) {
 		lua_close(l);
@@ -458,7 +471,7 @@ l_pthread_create(lua_State *L)
  * ended with.  reap says whether to close the state.
  */
 static int
-threadresults(lua_State *L, void *result, bool reap)
+threadresults(lua_State *L, struct rcthread *threadp, void *result, bool reap)
 {
 	lua_State *l = result;
 	int nresults, error;
@@ -466,12 +479,15 @@ threadresults(lua_State *L, void *result, bool reap)
 	if (result == PTHREAD_CANCELED) {
 		lua_pushboolean(L, false);
 		lua_pushstring(L, "canceled");
-		return (2);
+		nresults = 2;
+		error = 0;
+	} else {
+		nresults = lua_gettop(l);
+		error = copyn(l, L, 1, nresults);
 	}
-	nresults = lua_gettop(l);
-	error = copyn(l, L, 1, nresults);
-	if (reap) {
-		lua_close(l);
+	if (reap && threadp->state != NULL) {
+		lua_close(threadp->state);
+		threadp->state = NULL;
 	}
 	if (error != 0) {
 		return (luaL_error(L,
@@ -572,7 +588,7 @@ l_pthread_join(lua_State *L)
 	if ((error = pthread_join(threadp->thread, &result)) != 0) {
 		return (fail(L, error));
 	}
-	return (threadresults(L, result, true));
+	return (threadresults(L, threadp, result, true));
 }
 
 static int
@@ -727,7 +743,7 @@ l_pthread_peekjoin_np(lua_State *L)
 	if ((error = pthread_peekjoin_np(threadp->thread, &result)) != 0) {
 		return (fail(L, error));
 	}
-	return (threadresults(L, result, false));
+	return (threadresults(L, threadp, result, false));
 }
 
 static int
@@ -760,7 +776,7 @@ l_pthread_timedjoin_np(lua_State *L)
 	    != 0) {
 		return (fail(L, error));
 	}
-	return (threadresults(L, result, true));
+	return (threadresults(L, threadp, result, true));
 }
 
 static int
@@ -892,6 +908,7 @@ l_pthread_self(lua_State *L)
 		return (fatal(L, "malloc", ENOMEM));
 	}
 	threadp->thread = pthread_self();
+	threadp->state = mainthread(L);
 	refcount_init(&threadp->refs, 1);
 	return (new(L, threadp, PTHREAD_METATABLE));
 }

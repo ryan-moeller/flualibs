@@ -308,10 +308,7 @@ Any values returned by the thread function or passed to
 .Fn pthread.exit
 follow the status.
 .Pp
-Joining a thread closes the Lua state for that thread, unless the thread was
-canceled.
-When a thread is canceled, the Lua state is automatically closed by a cleanup
-handler.
+Joining a thread closes the Lua state for that thread.
 .It Dv attr, err, code = thread:attr_get_np( )
 Wraps
 .Xr pthread_attr_get_np 3 .

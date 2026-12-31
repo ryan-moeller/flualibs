@@ -97,6 +97,24 @@ do
     assert(select('#', t:join()) == 1001)
 end
 
+-- join returns what was passed to pthread.exit, also from a coroutine.
+do
+    local function body(wrap)
+        local exit = require('pthread').exit
+        if wrap then
+            exit = coroutine.wrap(exit)
+        end
+        exit(1, nil, 'x')
+    end
+    for _, wrap in ipairs({false, true}) do
+        local t = assert(pthread.create(body, wrap))
+        local r = table.pack(t:join())
+        assert(r.n == 4 and r[1] == true)
+        assert(r[2] == 1 and r[3] == nil and r[4] == 'x')
+    end
+    print('exit ok')
+end
+
 -- once calls its function the first time only.
 do
     local once = pthread.once.new()
@@ -123,6 +141,21 @@ do
         assert(ok and n == 0)
     end)()
     print('once ok')
+end
+
+-- Joining the main thread closes its state, too.  This ends the test.
+do
+    local marker = os.tmpname()
+    keep = setmetatable({}, {__gc = function()
+        os.remove(marker)
+    end})
+    assert(pthread.create(function(cookie, marker)
+        local ok, v = require('pthread').retain(cookie):join()
+        ok = ok and v == 'x' and not io.open(marker)
+        print('main thread', ok and 'ok' or 'failed')
+        os.exit(ok)
+    end, pthread.self():cookie(), marker))
+    pthread.exit('x')
 end
 
 -- vim: set et sw=4:
