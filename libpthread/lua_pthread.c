@@ -86,7 +86,10 @@ copycfunction(lua_State *L, lua_State *l, int idx)
 {
 	lua_CFunction func;
 
-	/* The upvalues may refer to the state the function came from. */
+	/*
+	 * C code can keep pointers to this state's data in upvalues, and the
+	 * sender has no way to know.
+	 */
 	if (lua_getupvalue(L, idx, 1) != NULL) {
 		return (false);
 	}
