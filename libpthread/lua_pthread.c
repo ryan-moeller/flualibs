@@ -117,6 +117,30 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	return (0);
 }
 
+/* Share an upvalue between copied functions if the originals share it. */
+static inline bool
+joinupvalue(lua_State *l, int lidx, int uv, int copiesidx, const void *id)
+{
+	if (lua_rawgetp(l, copiesidx, id) != LUA_TNIL) {
+		/* Another function already has a copy, so share that one. */
+		lua_rawgeti(l, -1, 1);
+		lua_rawgeti(l, -2, 2);
+		lua_upvaluejoin(l, lidx, uv, -2, lua_tointeger(l, -1));
+		lua_pop(l, 3);
+		return (true);
+	}
+	lua_pop(l, 1);
+
+	/* Remember the first copy, so that later functions can join it. */
+	lua_createtable(l, 2, 0);
+	lua_pushvalue(l, lidx);
+	lua_rawseti(l, -2, 1);
+	lua_pushinteger(l, uv);
+	lua_rawseti(l, -2, 2);
+	lua_rawsetp(l, copiesidx, id);
+	return (false);
+}
+
 static inline bool
 copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
 {
@@ -150,6 +174,12 @@ copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
 	lua_rawsetp(l, copiesidx, func);
 
 	for (int uv = 1; lua_getupvalue(L, idx, uv) != NULL; uv++) {
+		const void *id = lua_upvalueid(L, idx, uv);
+
+		if (joinupvalue(l, lidx, uv, copiesidx, id)) {
+			lua_pop(L, 1);
+			continue;
+		}
 		if (isglobals(L)) {
 			/* The copy uses its state's globals. */
 			lua_rawgeti(l, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);

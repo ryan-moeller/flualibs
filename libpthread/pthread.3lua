@@ -3,7 +3,7 @@
 .\"
 .\" SPDX-License-Identifier: BSD-2-Clause
 .\"
-.Dd December 14, 2026
+.Dd December 31, 2026
 .Dt PTHREAD 3lua
 .Os
 .Sh NAME
@@ -179,6 +179,8 @@ serializable types:
 .It
 .Vt function Pq with only serializable upvalues
 .El
+.Pp
+Functions that share an upvalue still share it when they are copied together.
 .Pp
 An upvalue that holds the globals table, as
 .Dv _ENV

@@ -145,6 +145,19 @@ do
     print('function identity ok')
 end
 
+-- Functions that share a variable still do after they are copied.
+do
+    local n = 0
+    local function inc() n = n + 1 end
+    local function get() return n end
+    local ok, copy = assert(pthread.create(function(inc, get)
+        inc()
+        return get()
+    end, inc, get)):join()
+    assert(ok and copy == 1 and n == 0)
+    print('shared upvalues ok')
+end
+
 -- A copied function finds its globals wherever _ENV is among its upvalues.
 do
     local prefix = 'n='
