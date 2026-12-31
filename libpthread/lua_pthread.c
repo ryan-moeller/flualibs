@@ -54,6 +54,8 @@ isglobals(lua_State *L)
 	return (globals);
 }
 
+static inline bool copyfunction(lua_State *, lua_State *, int);
+
 static int
 copyn(lua_State *L, lua_State *l, int idx, int n)
 {
@@ -91,42 +93,11 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 			lua_pushlstring(l, s, len);
 			break;
 		}
-		case LUA_TFUNCTION: {
-			luaL_Buffer b;
-			const char *p, *name;
-			size_t len;
-			int error, lidx;
-
-			luaL_buffinit(L, &b);
-			lua_pushvalue(L, idx);
-			if (lua_dump(L, buffer_writer, &b, 0) != 0) {
+		case LUA_TFUNCTION:
+			if (!copyfunction(L, l, idx)) {
 				return (idx);
 			}
-			luaL_pushresult(&b);
-
-			p = lua_tolstring(L, -1, &len);
-			if (luaL_loadbuffer(l, p, len, NULL) != LUA_OK) {
-			     return (idx);
-			}
-			lua_pop(L, 2);
-
-			lidx = lua_gettop(l);
-			for (int uv = 1; lua_getupvalue(L, idx, uv) != NULL;
-			    uv++) {
-				if (isglobals(L)) {
-					/* The copy uses its state's globals. */
-					lua_rawgeti(l, LUA_REGISTRYINDEX,
-					    LUA_RIDX_GLOBALS);
-				} else if (copyn(L, l, -1, 1) != 0) {
-					return (idx);
-				}
-				lua_pop(L, 1);
-				name = lua_setupvalue(l, lidx, uv);
-				assert(name != NULL);
-			}
-			assert(lua_gettop(l) == lidx);
 			break;
-		}
 		default:
 			return (idx);
 		}
@@ -134,6 +105,43 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	assert(lua_gettop(L) == Ltop);
 	assert(lua_gettop(l) == ltop + n);
 	return (0);
+}
+
+static inline bool
+copyfunction(lua_State *L, lua_State *l, int idx)
+{
+	luaL_Buffer b;
+	const char *p, *name;
+	size_t len;
+	int lidx;
+
+	luaL_buffinit(L, &b);
+	lua_pushvalue(L, idx);
+	if (lua_dump(L, buffer_writer, &b, 0) != 0) {
+		return (false);
+	}
+	luaL_pushresult(&b);
+
+	p = lua_tolstring(L, -1, &len);
+	if (luaL_loadbuffer(l, p, len, NULL) != LUA_OK) {
+		return (false);
+	}
+	lua_pop(L, 2);
+
+	lidx = lua_gettop(l);
+	for (int uv = 1; lua_getupvalue(L, idx, uv) != NULL; uv++) {
+		if (isglobals(L)) {
+			/* The copy uses its state's globals. */
+			lua_rawgeti(l, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
+		} else if (copyn(L, l, -1, 1) != 0) {
+			return (false);
+		}
+		lua_pop(L, 1);
+		name = lua_setupvalue(l, lidx, uv);
+		assert(name != NULL);
+	}
+	assert(lua_gettop(l) == lidx);
+	return (true);
 }
 
 /*
