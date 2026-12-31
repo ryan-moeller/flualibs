@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local timerfd = require('sys.timerfd')
 local time = require('time')
 

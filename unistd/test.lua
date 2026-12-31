@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local limits = require('sys.limits')
 local unistd = require('unistd')
 local copy_file_range = unistd.copy_file_range

@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local signal = require('signal')
 local unistd = require('unistd')
 

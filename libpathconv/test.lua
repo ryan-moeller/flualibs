@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local pathconv = require('pathconv')
 local abs2rel = pathconv.abs2rel
 local rel2abs = pathconv.rel2abs

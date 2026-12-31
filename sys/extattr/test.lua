@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local extattr = require('sys.extattr')
 
 local ns = extattr.NAMESPACE_USER

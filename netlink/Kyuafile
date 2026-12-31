@@ -1,0 +1,8 @@
+syntax(2)
+
+for file in fs.files('.') do
+    if file ~= '.' and file ~= '..' and
+        fs.exists(fs.join(file, 'Kyuafile')) then
+        include(fs.join(file, 'Kyuafile'))
+    end
+end

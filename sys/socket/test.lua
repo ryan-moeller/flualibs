@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local socket = require('sys.socket')
 local unistd = require('unistd')
 

@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local nl = require('netlink.netlink')
 local genl = require('netlink.netlink_generic')
 local snl = require('netlink.netlink_snl')

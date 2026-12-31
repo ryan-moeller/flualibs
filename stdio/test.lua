@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local stdio = require('stdio')
 local unistd = require('unistd')
 

@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local fcntl = require('fcntl')
 local socket = require('sys.socket')
 local unistd = require('unistd')

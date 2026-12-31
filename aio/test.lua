@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local aio = require('aio')
 
 do -- example from the manual

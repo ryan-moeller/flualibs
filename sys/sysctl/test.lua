@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local sysctl = require('sys.sysctl')
 local unistd = require('unistd')
 

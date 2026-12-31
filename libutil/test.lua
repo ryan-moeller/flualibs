@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local util = require('util')
 
 local quantity = '123456789K'

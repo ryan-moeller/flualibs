@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local socket = require('sys.socket')
 local nl = require('netlink.netlink')
 local rt = require('netlink.netlink_route')

@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local event = require('sys.event')
 
 local kq <close> = assert(event.kqueue())

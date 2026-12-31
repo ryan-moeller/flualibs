@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local nl = require('netlink.netlink')
 local rt = require('netlink.netlink_route')
 local snl = require('netlink.netlink_snl')
