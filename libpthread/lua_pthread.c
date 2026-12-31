@@ -37,10 +37,22 @@ int luaopen_pthread(lua_State *);
 #define PTHREAD_BARRIER_METATABLE "pthread_barrier_t"
 #define PTHREAD_RENDEZVOUS_METATABLE "pthread.rendezvous"
 
+struct dumpbuf {
+	luaL_Buffer b;
+	bool initialized;
+};
+
 static int
-buffer_writer(lua_State *L __unused, const void *p, size_t sz, void *ud)
+buffer_writer(lua_State *L, const void *p, size_t sz, void *ud)
 {
-	luaL_addlstring(ud, p, sz);
+	struct dumpbuf *buf = ud;
+
+	/* lua_dump() needs the function on top of the stack when it starts. */
+	if (!buf->initialized) {
+		luaL_buffinit(L, &buf->b);
+		buf->initialized = true;
+	}
+	luaL_addlstring(&buf->b, p, sz);
 	return (0);
 }
 
@@ -180,7 +192,7 @@ joinupvalue(lua_State *l, int lidx, int uv, int copiesidx, const void *id)
 static inline bool
 copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx, int depth)
 {
-	luaL_Buffer b;
+	struct dumpbuf buf;
 	const void *func;
 	const char *p, *name;
 	size_t len;
@@ -197,12 +209,12 @@ copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx, int depth)
 		return (false);
 	}
 
-	luaL_buffinit(L, &b);
+	buf.initialized = false;
 	lua_pushvalue(L, idx);
-	if (lua_dump(L, buffer_writer, &b, 0) != 0) {
+	if (lua_dump(L, buffer_writer, &buf, 0) != 0) {
 		return (false);
 	}
-	luaL_pushresult(&b);
+	luaL_pushresult(&buf.b);
 
 	p = lua_tolstring(L, -1, &len);
 	if (luaL_loadbuffer(l, p, len, NULL) != LUA_OK) {
