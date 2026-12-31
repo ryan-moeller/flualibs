@@ -56,6 +56,42 @@ isglobals(lua_State *L)
 
 static inline bool copyfunction(lua_State *, lua_State *, int);
 
+static inline bool
+copyvalue(lua_State *L, lua_State *l, int idx)
+{
+	switch (lua_type(L, idx)) {
+	case LUA_TNIL:
+		lua_pushnil(l);
+		break;
+	case LUA_TBOOLEAN:
+		lua_pushboolean(l, lua_toboolean(L, idx));
+		break;
+	case LUA_TLIGHTUSERDATA:
+		lua_pushlightuserdata(l, lua_touserdata(L, idx));
+		break;
+	case LUA_TNUMBER:
+		if (lua_isinteger(L, idx)) {
+			lua_pushinteger(l, lua_tointeger(L, idx));
+		} else {
+			lua_pushnumber(l, lua_tonumber(L, idx));
+		}
+		break;
+	case LUA_TSTRING: {
+		const char *s;
+		size_t len;
+
+		s = lua_tolstring(L, idx, &len);
+		lua_pushlstring(l, s, len);
+		break;
+	}
+	case LUA_TFUNCTION:
+		return (copyfunction(L, l, idx));
+	default:
+		return (false);
+	}
+	return (true);
+}
+
 static int
 copyn(lua_State *L, lua_State *l, int idx, int n)
 {
@@ -68,37 +104,7 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	}
 
 	for (int end = idx + n; idx < end; idx++) {
-		switch (lua_type(L, idx)) {
-		case LUA_TNIL:
-			lua_pushnil(l);
-			break;
-		case LUA_TBOOLEAN:
-			lua_pushboolean(l, lua_toboolean(L, idx));
-			break;
-		case LUA_TLIGHTUSERDATA:
-			lua_pushlightuserdata(l, lua_touserdata(L, idx));
-			break;
-		case LUA_TNUMBER:
-			if (lua_isinteger(L, idx)) {
-				lua_pushinteger(l, lua_tointeger(L, idx));
-			} else {
-				lua_pushnumber(l, lua_tonumber(L, idx));
-			}
-			break;
-		case LUA_TSTRING: {
-			const char *s;
-			size_t len;
-
-			s = lua_tolstring(L, idx, &len);
-			lua_pushlstring(l, s, len);
-			break;
-		}
-		case LUA_TFUNCTION:
-			if (!copyfunction(L, l, idx)) {
-				return (idx);
-			}
-			break;
-		default:
+		if (!copyvalue(L, l, idx)) {
 			return (idx);
 		}
 	}
@@ -133,7 +139,7 @@ copyfunction(lua_State *L, lua_State *l, int idx)
 		if (isglobals(L)) {
 			/* The copy uses its state's globals. */
 			lua_rawgeti(l, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
-		} else if (copyn(L, l, -1, 1) != 0) {
+		} else if (!copyvalue(L, l, -1)) {
 			return (false);
 		}
 		lua_pop(L, 1);
