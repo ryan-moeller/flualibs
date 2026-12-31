@@ -81,6 +81,46 @@ do
     print('self ok')
 end
 
+-- Detaching a thread closes its Lua state, whether it has ended yet or not.
+do
+    local unistd = require('unistd')
+    local function removed(path)
+        for _ = 1, 1000 do
+            local file = io.open(path)
+            if not file then
+                return true
+            end
+            file:close()
+            unistd.usleep(10000)
+        end
+        return false
+    end
+    local function body(path, detach)
+        keep = setmetatable({}, {__gc = function()
+            os.remove(path)
+        end})
+        if detach then
+            assert(require('pthread').self():detach())
+        end
+    end
+    local path = os.tmpname()
+    local t = assert(pthread.create(body, path))
+    while not t:peekjoin_np() do
+        unistd.usleep(1000)
+    end
+    assert(t:detach())
+    assert(not io.open(path))
+
+    path = os.tmpname()
+    assert(pthread.create({detachstate = pthread.CREATE_DETACHED}, body, path))
+    assert(removed(path))
+
+    path = os.tmpname()
+    assert(pthread.create(body, path, true))
+    assert(removed(path))
+    print('detach ok')
+end
+
 -- Cleanup handlers can have more arguments than fit in the initial stack.
 pthread.cleanup.push(select, '#', ('x'):rep(5000):byte(1, -1))
 assert(select(2, coroutine.wrap(pthread.cleanup.pop)(true)) == 5000)

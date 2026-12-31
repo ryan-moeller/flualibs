@@ -12,6 +12,7 @@
 #include <pthread.h>
 #include <pthread_np.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -126,10 +127,21 @@ copyn(lua_State *L, lua_State *l, int idx, int n)
 	return (0);
 }
 
+/*
+ * A thread's results stay in its Lua state until join copies them out and
+ * closes it.  A detached thread is never joined, so it closes the state itself
+ * when it ends, or detach does if the thread has already ended.
+ */
+enum {
+	DETACHED = 0x1,
+	ENDED = 0x2,
+};
+
 struct rcthread {
 	pthread_t thread;
 	lua_State *state;
 	atomic_refcount refs;
+	atomic_uint flags;
 };
 
 /* L may be a coroutine, which can be collected before the thread ends. */
@@ -145,6 +157,16 @@ mainthread(lua_State *L)
 }
 
 static inline void
+closestate(struct rcthread *threadp)
+{
+	/* Already closed if an old handle's thread ID was reused. */
+	if (threadp->state != NULL) {
+		lua_close(threadp->state);
+		threadp->state = NULL;
+	}
+}
+
+static inline void
 releasethread(struct rcthread *threadp)
 {
 	if (refcount_release(&threadp->refs)) {
@@ -157,6 +179,9 @@ endthread(void *arg)
 {
 	struct rcthread *threadp = arg;
 
+	if ((atomic_fetch_or(&threadp->flags, ENDED) & DETACHED) != 0) {
+		closestate(threadp);
+	}
 	releasethread(threadp);
 }
 
@@ -438,7 +463,7 @@ l_pthread_create(lua_State *L)
 	pthread_attr_t attr;
 	struct rcthread *threadp;
 	lua_State *l;
-	int error, n, fnidx;
+	int error, n, fnidx, detachstate;
 
 	if ((error = pthread_attr_init(&attr)) != 0) {
 		return (fatal(L, "pthread_attr_init", error));
@@ -477,6 +502,9 @@ l_pthread_create(lua_State *L)
 		return (fatal(L, "malloc", ENOMEM));
 	}
 	threadp->state = l;
+	(void)pthread_attr_getdetachstate(&attr, &detachstate);
+	atomic_init(&threadp->flags,
+	    detachstate == PTHREAD_CREATE_DETACHED ? DETACHED : 0);
 	/* One for the handle and one for the thread. */
 	refcount_init(&threadp->refs, 2);
 	error = pthread_create(&threadp->thread, &attr, thread_wrapper,
@@ -510,9 +538,8 @@ threadresults(lua_State *L, struct rcthread *threadp, void *result, bool reap)
 		nresults = lua_gettop(l);
 		error = copyn(l, L, 1, nresults);
 	}
-	if (reap && threadp->state != NULL) {
-		lua_close(threadp->state);
-		threadp->state = NULL;
+	if (reap) {
+		closestate(threadp);
 	}
 	if (error != 0) {
 		return (luaL_error(L,
@@ -575,6 +602,9 @@ l_pthread_detach(lua_State *L)
 
 	if ((error = pthread_detach(threadp->thread)) != 0) {
 		return (fail(L, error));
+	}
+	if ((atomic_fetch_or(&threadp->flags, DETACHED) & ENDED) != 0) {
+		closestate(threadp);
 	}
 	return (success(L));
 }
@@ -933,12 +963,16 @@ l_pthread_self(lua_State *L)
 		return (new(L, threadp, PTHREAD_METATABLE));
 	}
 
-	/* This thread was not made by pthread.create(). */
+	/*
+	 * This thread was not made by pthread.create().  endthread() does not
+	 * run for it, so it does not matter whether it is detached.
+	 */
 	if ((threadp = malloc(sizeof(*threadp))) == NULL) {
 		return (fatal(L, "malloc", ENOMEM));
 	}
 	threadp->thread = pthread_self();
 	threadp->state = mainthread(L);
+	atomic_init(&threadp->flags, 0);
 	refcount_init(&threadp->refs, 1);
 	return (new(L, threadp, PTHREAD_METATABLE));
 }

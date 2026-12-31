@@ -283,6 +283,10 @@ Wraps
 .It Dv ok, err, code = thread:detach( )
 Wraps
 .Xr pthread_detach 3 .
+.Pp
+A detached thread's Lua state is closed when the thread ends, or at once if
+it has already ended.
+Its results are discarded.
 .It Dv eq = thread:equal(other_thread )
 Wraps
 .Xr pthread_equal 3 .
