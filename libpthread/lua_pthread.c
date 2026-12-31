@@ -145,7 +145,7 @@ struct rcthread {
 };
 
 /* L may be a coroutine, which can be collected before the thread ends. */
-static lua_State *
+static inline lua_State *
 mainthread(lua_State *L)
 {
 	lua_State *l;
@@ -398,7 +398,7 @@ callcleanup(lua_State *L)
  * Run the pthread.cleanup handlers, last pushed first, as pthread_exit(3) and
  * cancellation do.  The stack below them is left alone (it may hold results).
  */
-static void
+static inline void
 runcleanups(lua_State *L)
 {
 	int idx, n;
@@ -529,7 +529,7 @@ l_pthread_create(lua_State *L)
  * Return the results of an ended thread, which are the stack of the state it
  * ended with.  reap says whether to close the state.
  */
-static int
+static inline int
 threadresults(lua_State *L, struct rcthread *threadp, void *result, bool reap)
 {
 	lua_State *l = result;
