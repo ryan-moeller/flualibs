@@ -1,3 +1,5 @@
+#!/usr/libexec/flua
+
 local pthread = require('pthread')
 
 -- The main thread has a cleanup stack, too.

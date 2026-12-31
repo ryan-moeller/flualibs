@@ -13,6 +13,7 @@ and install for Lua from ports should be easy enough.
 
 ```
 $ make
+$ make check # optional
 # make install # optional
 ```
 
