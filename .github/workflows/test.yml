@@ -18,11 +18,13 @@ jobs:
           cache-after-prepare: true
           prepare: |
             pkg install -y \
+              FreeBSD-kyua \
               FreeBSD-src \
               FreeBSD-src-sys
           run: |
             set -e
             make
+            make check
             make install
             makewhatis /usr/share/man
             make manlint
