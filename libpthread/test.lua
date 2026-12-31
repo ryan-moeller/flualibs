@@ -185,6 +185,17 @@ do
     print('function upvalues ok')
 end
 
+-- C functions still work when only the thread had their module loaded.
+do
+    local tostring = tostring
+    local ok, s, gettime, clock = assert(pthread.create(function()
+        local time = require('time')
+        return tostring(7), time.clock_gettime, time.CLOCK_REALTIME
+    end)):join()
+    assert(ok and s == '7' and gettime(clock))
+    print('C functions ok')
+end
+
 -- A copied function finds its globals wherever _ENV is among its upvalues.
 do
     local prefix = 'n='

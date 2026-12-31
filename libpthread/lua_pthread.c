@@ -7,6 +7,7 @@
 #include <sys/param.h>
 #include <sys/cpuset.h>
 #include <assert.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
 #include <pthread.h>
@@ -54,6 +55,35 @@ isglobals(lua_State *L)
 	return (globals);
 }
 
+/* Keep func's library loaded after the state that loaded it is closed. */
+static inline void
+keeploaded(lua_CFunction func)
+{
+	Dl_info info;
+	void *lib;
+
+	/* There is no library to find for a function in the program itself. */
+	if (dladdr(func, &info) != 0 && (lib = dlopen(info.dli_fname,
+	    RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE)) != NULL) {
+		dlclose(lib);
+	}
+}
+
+static inline bool
+copycfunction(lua_State *L, lua_State *l, int idx)
+{
+	lua_CFunction func;
+
+	/* The upvalues may refer to the state the function came from. */
+	if (lua_getupvalue(L, idx, 1) != NULL) {
+		return (false);
+	}
+	func = lua_tocfunction(L, idx);
+	keeploaded(func);
+	lua_pushcfunction(l, func);
+	return (true);
+}
+
 static inline bool copyfunction(lua_State *, lua_State *, int, int, int);
 
 static inline bool
@@ -85,6 +115,9 @@ copyvalue(lua_State *L, lua_State *l, int idx, int copiesidx, int depth)
 		break;
 	}
 	case LUA_TFUNCTION:
+		if (lua_iscfunction(L, idx)) {
+			return (copycfunction(L, l, idx));
+		}
 		return (copyfunction(L, l, idx, copiesidx, depth));
 	default:
 		return (false);
