@@ -54,10 +54,10 @@ isglobals(lua_State *L)
 	return (globals);
 }
 
-static inline bool copyfunction(lua_State *, lua_State *, int);
+static inline bool copyfunction(lua_State *, lua_State *, int, int);
 
 static inline bool
-copyvalue(lua_State *L, lua_State *l, int idx)
+copyvalue(lua_State *L, lua_State *l, int idx, int copiesidx)
 {
 	switch (lua_type(L, idx)) {
 	case LUA_TNIL:
@@ -85,7 +85,7 @@ copyvalue(lua_State *L, lua_State *l, int idx)
 		break;
 	}
 	case LUA_TFUNCTION:
-		return (copyfunction(L, l, idx));
+		return (copyfunction(L, l, idx, copiesidx));
 	default:
 		return (false);
 	}
@@ -96,30 +96,41 @@ static int
 copyn(lua_State *L, lua_State *l, int idx, int n)
 {
 	int Ltop __unused = lua_gettop(L);
-	int ltop __unused = lua_gettop(l);
+	int ltop = lua_gettop(l);
+	int copiesidx = ltop + 1;
 
 	if (!lua_checkstack(L, LUA_MINSTACK) ||
 	    !lua_checkstack(l, n + LUA_MINSTACK)) {
 		return (idx);
 	}
 
+	/* Remember each copy by the address of its original. */
+	lua_newtable(l);
 	for (int end = idx + n; idx < end; idx++) {
-		if (!copyvalue(L, l, idx)) {
+		if (!copyvalue(L, l, idx, copiesidx)) {
 			return (idx);
 		}
 	}
+	lua_remove(l, copiesidx);
 	assert(lua_gettop(L) == Ltop);
 	assert(lua_gettop(l) == ltop + n);
 	return (0);
 }
 
 static inline bool
-copyfunction(lua_State *L, lua_State *l, int idx)
+copyfunction(lua_State *L, lua_State *l, int idx, int copiesidx)
 {
 	luaL_Buffer b;
+	const void *func;
 	const char *p, *name;
 	size_t len;
 	int lidx;
+
+	func = lua_topointer(L, idx);
+	if (lua_rawgetp(l, copiesidx, func) != LUA_TNIL) {
+		return (true);
+	}
+	lua_pop(l, 1);
 
 	luaL_buffinit(L, &b);
 	lua_pushvalue(L, idx);
@@ -135,11 +146,14 @@ copyfunction(lua_State *L, lua_State *l, int idx)
 	lua_pop(L, 2);
 
 	lidx = lua_gettop(l);
+	lua_pushvalue(l, lidx);
+	lua_rawsetp(l, copiesidx, func);
+
 	for (int uv = 1; lua_getupvalue(L, idx, uv) != NULL; uv++) {
 		if (isglobals(L)) {
 			/* The copy uses its state's globals. */
 			lua_rawgeti(l, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
-		} else if (!copyvalue(L, l, -1)) {
+		} else if (!copyvalue(L, l, -1, copiesidx)) {
 			return (false);
 		}
 		lua_pop(L, 1);

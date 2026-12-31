@@ -135,6 +135,16 @@ do
     print('detach ok')
 end
 
+-- A function passed twice is still one function.
+do
+    local f = function() end
+    local ok, same = assert(pthread.create(function(a, b)
+        return a == b
+    end, f, f)):join()
+    assert(ok and same)
+    print('function identity ok')
+end
+
 -- A copied function finds its globals wherever _ENV is among its upvalues.
 do
     local prefix = 'n='
